@@ -23,6 +23,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import type { AudioVoiceId } from '../data/audioVoices';
 import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_EMAIL_LENGTH,
@@ -108,6 +109,7 @@ export interface UserProfileDoc {
   email: string;
   photoURL?: string;
   preferredLanguage: LanguageCode;
+  audioVoice?: AudioVoiceId;
   darkMode: boolean;
   currentStreak: number;
   longestStreak: number;
@@ -142,7 +144,7 @@ export async function signOutUser(): Promise<void> {
 
 export async function ensureUserProfile(
   user: User,
-  defaults: { preferredLanguage: LanguageCode; darkMode: boolean; chapter: number; verse: number },
+  defaults: { preferredLanguage: LanguageCode; audioVoice: AudioVoiceId; darkMode: boolean; chapter: number; verse: number },
 ): Promise<UserProfileDoc> {
   const path = `users/${user.uid}`;
   const ref = doc(db, 'users', user.uid);
@@ -159,6 +161,7 @@ export async function ensureUserProfile(
       displayName: displayName || 'Seeker',
       email: email || 'user@example.com',
       preferredLanguage: defaults.preferredLanguage,
+      audioVoice: defaults.audioVoice,
       darkMode: defaults.darkMode,
       currentStreak: 0,
       longestStreak: 0,
@@ -180,6 +183,7 @@ export async function ensureUserProfile(
       email: email || 'user@example.com',
       photoURL: user.photoURL ? user.photoURL.slice(0, MAX_PHOTO_URL_LENGTH) : undefined,
       preferredLanguage: defaults.preferredLanguage,
+      audioVoice: defaults.audioVoice,
       darkMode: defaults.darkMode,
       currentStreak: 0,
       longestStreak: 0,
@@ -195,7 +199,7 @@ export async function ensureUserProfile(
 
 export async function updateUserPreferences(
   uid: string,
-  patch: Partial<Pick<UserProfileDoc, 'preferredLanguage' | 'darkMode' | 'lastChapter' | 'lastVerse'>>,
+  patch: Partial<Pick<UserProfileDoc, 'preferredLanguage' | 'audioVoice' | 'darkMode' | 'lastChapter' | 'lastVerse'>>,
 ): Promise<void> {
   const path = `users/${uid}`;
   try {

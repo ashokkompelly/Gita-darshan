@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Pause, Square, Loader2, RotateCcw } from 'lucide-react';
+import type { AudioVoiceId } from '../data/audioVoices';
 import { getLanguageMeta, type LanguageCode } from '../utils/gitaLogic';
+import { normalizeSpeechText } from '../utils/speechText';
 import { formatTemplate, getUiCopy } from '../data/i18n';
 
 interface SharedAudioProps {
   language: LanguageCode;
+  audioVoice: AudioVoiceId;
   sanskritText: string;
   meaningText: string;
 }
@@ -23,21 +26,9 @@ interface CachedAudioClip {
 
 type FetchClipResult =
   | { kind: 'audio'; clip: CachedAudioClip }
-  | { kind: 'fallback'; reason: string; retryAfterSeconds: number };
+  | { kind: 'unavailable'; message: string };
 
-const SPEEDS = [0.85, 1, 1.15] as const;
-
-function cleanTextForSpeech(text: string, phase: AudioPhase): string {
-  const flat = text.replace(/\n+/g, ' ');
-  if (phase === 'sanskrit') {
-    return flat
-      .replace(/[॥।]\s*[०-९\d]+\s*[॥।]/g, '')
-      .replace(/[॥।]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-  return flat.replace(/\s+/g, ' ').trim();
-}
+const SPEEDS = [0.65, 0.8, 1, 1.15] as const;
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
   const binary = window.atob(base64);
@@ -49,37 +40,24 @@ function base64ToArrayBuffer(base64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-function pickBestVoice(locale: string): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-  const lower = locale.toLowerCase();
-  const baseLang = lower.split('-')[0];
-  return (
-    voices.find((v) => v.lang.toLowerCase() === lower) ||
-    voices.find((v) => v.lang.toLowerCase().startsWith(baseLang)) ||
-    null
-  );
-}
-
 export function useVerseAudio({
   chapter,
   verse,
   chantId,
   language,
+  audioVoice,
   sanskritText,
   meaningText,
 }: AudioPlayerPanelProps) {
   const [selectedPhase, setSelectedPhase] = useState<AudioPhase | null>(null);
-  const [speed, setSpeed] = useState<number>(1);
+  const [sanskritSpeed, setSanskritSpeed] = useState<number>(0.8);
+  const [meaningSpeed, setMeaningSpeed] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [activePhase, setActivePhase] = useState<AudioPhase | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
-  const [usingDeviceVoice, setUsingDeviceVoice] = useState(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
@@ -102,6 +80,7 @@ export function useVerseAudio({
   const langMeta = getLanguageMeta(language);
   const copy = getUiCopy(language).audio;
   const displayLang = langMeta.nativeName;
+  const speed = selectedPhase === 'sanskrit' ? sanskritSpeed : meaningSpeed;
 
   useEffect(() => {
     // Preserve the position already played at the previous speed.
@@ -183,16 +162,11 @@ export function useVerseAudio({
     activeBufferRef.current = null;
     pauseOffsetRef.current = 0;
     remainingPhasesRef.current = [];
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
     setIsLoading(false);
     setIsPlaying(false);
     setIsPaused(false);
     setActivePhase(null);
     setProgress(0);
-    setUsingDeviceVoice(false);
-    setStatusNotice(null);
   };
 
   useEffect(() => {
@@ -207,7 +181,7 @@ export function useVerseAudio({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter, verse, chantId, language]);
+  }, [chapter, verse, chantId, language, audioVoice]);
 
   // Synchronously unlock AudioContext inside user gesture so iOS Safari & Chrome allow post-fetch playback
   const unlockAudioContext = (): AudioContext | null => {
@@ -235,8 +209,8 @@ export function useVerseAudio({
   };
 
   const getAvailablePhases = (mode: AudioPhase): AudioPhase[] => {
-    const hasSanskrit = cleanTextForSpeech(sanskritText, 'sanskrit').length > 0;
-    const hasMeaning = cleanTextForSpeech(meaningText, 'meaning').length > 0;
+    const hasSanskrit = normalizeSpeechText(sanskritText, 'sanskrit').length > 0;
+    const hasMeaning = normalizeSpeechText(meaningText, 'meaning').length > 0;
     if (mode === 'sanskrit') return hasSanskrit ? ['sanskrit'] : [];
     if (chantId !== undefined) return [];
     if (mode === 'meaning') return hasMeaning ? ['meaning'] : [];
@@ -247,18 +221,14 @@ export function useVerseAudio({
     phase: AudioPhase,
     signal: AbortSignal,
   ): Promise<FetchClipResult> => {
-    const text = cleanTextForSpeech(
+    const text = normalizeSpeechText(
       phase === 'sanskrit' ? sanskritText : meaningText,
       phase,
     );
     if (!text) {
       return {
-        kind: 'fallback',
-        reason:
-          phase === 'sanskrit'
-            ? copy.loadingText
-            : formatTemplate(copy.preparing, { target: displayLang }),
-        retryAfterSeconds: 0,
+        kind: 'unavailable',
+        message: copy.textLoadingError,
       };
     }
 
@@ -266,20 +236,19 @@ export function useVerseAudio({
     const scope = chantId === undefined ? `${chapter}_${verse}` : `chant_${chantId}`;
     const key =
       phase === 'sanskrit'
-        ? `sanskrit_${scope}_${text.length}_${text.slice(0, 24)}`
-        : `meaning_${scope}_${language}_${text.length}_${text.slice(0, 24)}`;
+        ? `sanskrit_${audioVoice}_${scope}_${text.length}_${text.slice(0, 24)}`
+        : `meaning_${audioVoice}_${scope}_${language}_${text.length}_${text.slice(0, 24)}`;
     const existing = clipCacheRef.current.get(key);
     if (existing) return { kind: 'audio', clip: existing };
 
     if (Date.now() < studioCooldownUntilRef.current) {
       const waitSec = Math.ceil((studioCooldownUntilRef.current - Date.now()) / 1000);
       return {
-        kind: 'fallback',
-        reason:
+        kind: 'unavailable',
+        message:
           waitSec >= 60
-            ? formatTemplate(copy.studioCooldownMin, { n: Math.ceil(waitSec / 60) })
-            : formatTemplate(copy.studioCooldownSec, { n: waitSec }),
-        retryAfterSeconds: waitSec,
+            ? formatTemplate(copy.appAudioCooldownMin, { n: Math.ceil(waitSec / 60) })
+            : formatTemplate(copy.appAudioCooldownSec, { n: waitSec }),
       };
     }
 
@@ -294,41 +263,37 @@ export function useVerseAudio({
         headers: { 'Content-Type': 'application/json' },
         signal: timeoutController.signal,
         body: JSON.stringify(chantId === undefined
-          ? { chapter, verse, language, mode: phase, text }
-          : { chantId, language, mode: 'sanskrit' }),
+          ? { chapter, verse, language, mode: phase, text, audioVoice }
+          : { chantId, language, mode: 'sanskrit', audioVoice }),
       });
 
       const data = (await response.json().catch(() => ({}))) as {
         audioBase64?: string;
         mimeType?: string;
-        fallback?: string;
-        reason?: string;
         retryAfterSeconds?: number;
         error?: string;
       };
 
-      if (data.fallback === 'device') {
+      if (response.status === 429) {
         const retrySec = Number(data.retryAfterSeconds || 60);
         if (retrySec > 0) {
           studioCooldownUntilRef.current = Date.now() + retrySec * 1000;
         }
         return {
-          kind: 'fallback',
-          reason:
+          kind: 'unavailable',
+          message:
             retrySec >= 60
-              ? formatTemplate(copy.studioCooldownMin, { n: Math.ceil(retrySec / 60) })
+              ? formatTemplate(copy.appAudioCooldownMin, { n: Math.ceil(retrySec / 60) })
               : retrySec > 0
-                ? formatTemplate(copy.studioCooldownSec, { n: retrySec })
-                : copy.deviceVoiceNotice,
-          retryAfterSeconds: retrySec,
+                ? formatTemplate(copy.appAudioCooldownSec, { n: retrySec })
+                : copy.appAudioError,
         };
       }
 
       if (!response.ok || !data.audioBase64) {
         return {
-          kind: 'fallback',
-          reason: copy.deviceVoiceNotice,
-          retryAfterSeconds: 30,
+          kind: 'unavailable',
+          message: copy.appAudioError,
         };
       }
 
@@ -378,7 +343,6 @@ export function useVerseAudio({
       setActivePhase(phase);
       setIsPlaying(true);
       setIsPaused(false);
-      setUsingDeviceVoice(false);
 
       const safeDuration = Math.max(0.1, buffer.duration);
       setProgress(Math.min(100, Math.round((pauseOffsetRef.current / safeDuration) * 100)));
@@ -438,7 +402,6 @@ export function useVerseAudio({
       setActivePhase(phase);
       setIsPlaying(true);
       setIsPaused(false);
-      setUsingDeviceVoice(false);
 
       audio.ontimeupdate = () => {
         if (sequenceRef.current !== seqId || !audio.duration) return;
@@ -465,88 +428,6 @@ export function useVerseAudio({
     });
   };
 
-  const speakPhasesWithDeviceVoice = (
-    phases: AudioPhase[],
-    seqId: number,
-    notice?: string,
-  ) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setIsLoading(false);
-      setIsPlaying(false);
-      setActivePhase(null);
-      setErrorMsg(copy.unavailableBrowser);
-      return;
-    }
-
-    const queue = phases
-      .map((phase) => ({
-        phase,
-        text: cleanTextForSpeech(phase === 'sanskrit' ? sanskritText : meaningText, phase),
-        locale: phase === 'sanskrit' ? 'hi-IN' : langMeta.speechLocale,
-      }))
-      .filter((item) => item.text.length > 0);
-
-    if (!queue.length) {
-      setIsLoading(false);
-      setIsPlaying(false);
-      setErrorMsg(copy.textLoadingError);
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-    setIsLoading(false);
-    setUsingDeviceVoice(true);
-    setIsPaused(false);
-    setErrorMsg(null);
-    if (notice) setStatusNotice(notice);
-
-    let idx = 0;
-    const speakNext = () => {
-      if (sequenceRef.current !== seqId) return;
-      if (idx >= queue.length) {
-        setIsPlaying(false);
-        setActivePhase(null);
-        setProgress(100);
-        setUsingDeviceVoice(false);
-        window.setTimeout(() => {
-          if (sequenceRef.current === seqId) setProgress(0);
-        }, 400);
-        return;
-      }
-
-      const item = queue[idx];
-      idx += 1;
-      const utter = new SpeechSynthesisUtterance(item.text);
-      utter.lang = item.locale;
-      const matched = pickBestVoice(item.locale);
-      if (matched) utter.voice = matched;
-      utter.rate = speedRef.current;
-
-      utter.onstart = () => {
-        if (sequenceRef.current !== seqId) return;
-        setActivePhase(item.phase);
-        setIsPlaying(true);
-        setProgress(Math.round(((idx - 0.5) / queue.length) * 100));
-      };
-      utter.onend = () => {
-        if (sequenceRef.current !== seqId) return;
-        setProgress(Math.round((idx / queue.length) * 100));
-        speakNext();
-      };
-      utter.onerror = (evt) => {
-        if (sequenceRef.current !== seqId) return;
-        if (evt.error === 'interrupted' || evt.error === 'canceled') return;
-        setIsPlaying(false);
-        setActivePhase(null);
-        setUsingDeviceVoice(false);
-        setErrorMsg(copy.deviceVoiceError);
-      };
-      window.speechSynthesis.speak(utter);
-    };
-
-    speakNext();
-  };
-
   const runPhasesSequence = async (
     phases: AudioPhase[],
     seqId: number,
@@ -566,13 +447,19 @@ export function useVerseAudio({
         clipResult = await fetchAudioClip(phase, controller.signal);
       } catch {
         if (sequenceRef.current !== seqId || controller.signal.aborted) return;
-        speakPhasesWithDeviceVoice(phases.slice(i), seqId, copy.deviceVoiceNotice);
+        setIsLoading(false);
+        setIsPlaying(false);
+        setActivePhase(null);
+        setErrorMsg(copy.appAudioError);
         return;
       }
 
       if (sequenceRef.current !== seqId) return;
-      if (clipResult.kind === 'fallback') {
-        speakPhasesWithDeviceVoice(phases.slice(i), seqId, clipResult.reason);
+      if (clipResult.kind === 'unavailable') {
+        setIsLoading(false);
+        setIsPlaying(false);
+        setActivePhase(null);
+        setErrorMsg(clipResult.message);
         return;
       }
       const clip = clipResult.clip;
@@ -593,7 +480,9 @@ export function useVerseAudio({
             completed = await playBlobFallback(clip, seqId, phase);
           } catch {
             if (sequenceRef.current !== seqId) return;
-            speakPhasesWithDeviceVoice(phases.slice(i), seqId, copy.deviceVoiceNotice);
+            setIsPlaying(false);
+            setActivePhase(null);
+            setErrorMsg(copy.appAudioError);
             return;
           }
         }
@@ -602,7 +491,9 @@ export function useVerseAudio({
           completed = await playBlobFallback(clip, seqId, phase);
         } catch {
           if (sequenceRef.current !== seqId) return;
-          speakPhasesWithDeviceVoice(phases.slice(i), seqId, copy.deviceVoiceNotice);
+          setIsPlaying(false);
+          setActivePhase(null);
+          setErrorMsg(copy.appAudioError);
           return;
         }
       }
@@ -615,7 +506,6 @@ export function useVerseAudio({
       setIsPaused(false);
       setActivePhase(null);
       setProgress(0);
-      setStatusNotice(null);
       activeBufferRef.current = null;
       pauseOffsetRef.current = 0;
       remainingPhasesRef.current = [];
@@ -624,14 +514,9 @@ export function useVerseAudio({
 
   const handlePlay = async (mode: AudioPhase, restart = false) => {
     setSelectedPhase(mode);
+    speedRef.current = mode === 'sanskrit' ? sanskritSpeed : meaningSpeed;
     // 1. Pause if currently playing
     if (!restart && activePhase === mode && isPlaying) {
-      if (usingDeviceVoice && 'speechSynthesis' in window) {
-        window.speechSynthesis.pause();
-        setIsPlaying(false);
-        setIsPaused(true);
-        return;
-      }
       if (sourceRef.current && audioCtxRef.current && activeBufferRef.current) {
         const elapsed = (audioCtxRef.current.currentTime - playStartCtxTimeRef.current) * speedRef.current;
         pauseOffsetRef.current = Math.min(
@@ -655,12 +540,6 @@ export function useVerseAudio({
     // 2. Resume if paused
     if (!restart && activePhase === mode && isPaused) {
       const ctx = unlockAudioContext();
-      if (usingDeviceVoice && 'speechSynthesis' in window) {
-        window.speechSynthesis.resume();
-        setIsPlaying(true);
-        setIsPaused(false);
-        return;
-      }
       if (ctx && activeBufferRef.current && activePhase) {
         const seqId = sequenceRef.current;
         const nextPhases = [...remainingPhasesRef.current];
@@ -696,7 +575,6 @@ export function useVerseAudio({
 
     stopAll();
     setErrorMsg(null);
-    setStatusNotice(null);
     const seqId = sequenceRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
@@ -704,22 +582,14 @@ export function useVerseAudio({
     await runPhasesSequence(phases, seqId, ctx, controller);
   };
 
-  const handleDeviceVoiceFallback = (mode: AudioPhase) => {
-    setSelectedPhase(mode);
-    const phases = getAvailablePhases(mode);
-    if (!phases.length) {
-      setErrorMsg(copy.textLoadingError);
-      return;
-    }
-    stopAll();
-    const seqId = sequenceRef.current;
-    speakPhasesWithDeviceVoice(phases, seqId, copy.deviceVoiceNotice);
-  };
-
   const handleSpeedCycle = () => {
     const currentIndex = SPEEDS.indexOf(speed as (typeof SPEEDS)[number]);
     const nextSpeed = SPEEDS[(currentIndex + 1) % SPEEDS.length];
-    setSpeed(nextSpeed);
+    if (selectedPhase === 'sanskrit') {
+      setSanskritSpeed(nextSpeed);
+    } else {
+      setMeaningSpeed(nextSpeed);
+    }
   };
 
   return {
@@ -730,15 +600,12 @@ export function useVerseAudio({
     isPlaying,
     isPaused,
     progress,
-    usingDeviceVoice,
     errorMsg,
-    statusNotice,
     copy,
     displayLang,
     isReady: (phase: AudioPhase) => getAvailablePhases(phase).length > 0,
     toggle: (phase: AudioPhase) => handlePlay(phase),
     restart: (phase: AudioPhase) => handlePlay(phase, true),
-    useDeviceVoice: handleDeviceVoiceFallback,
     cycleSpeed: handleSpeedCycle,
     stop: stopAll,
   };
@@ -763,9 +630,7 @@ export function AudioPlayerPanel({ player, mode }: InlineAudioPlayerProps) {
     ? formatTemplate(copy.preparing, { target: mode === 'sanskrit' ? copy.sanskritLabel : displayLang })
     : isPaused
       ? formatTemplate(copy.paused, { target: mode === 'sanskrit' ? copy.sanskritLabel : displayLang })
-      : `${player.usingDeviceVoice ? copy.deviceVoicePrefix : ''}${
-          mode === 'sanskrit' ? copy.chantingSanskrit : formatTemplate(copy.readingLang, { lang: displayLang })
-        }`;
+      : mode === 'sanskrit' ? copy.chantingSanskrit : formatTemplate(copy.readingLang, { lang: displayLang });
 
   return (
     <div className="min-w-0 max-w-full" role="group" aria-label={`${copy.playAria}: ${target}`}>
@@ -825,25 +690,13 @@ export function AudioPlayerPanel({ player, mode }: InlineAudioPlayerProps) {
           </div>
         </div>
       )}
-      {showFeedback && player.statusNotice && !player.errorMsg && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed text-[#4A5A75] dark:text-[#B9A67E]">
-          <span>{player.statusNotice}</span>
-          <button type="button" onClick={() => void player.restart(mode)} className="inline-flex min-h-[44px] items-center gap-1 font-medium text-[#1A4B78] dark:text-[#E5B85B] cursor-pointer hover:underline">
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            {copy.retryStudio}
-          </button>
-        </div>
-      )}
       {showFeedback && player.errorMsg && (
         <div role="alert" className="mt-3 space-y-2 text-xs">
           <p className="text-[#9B2C2C] dark:text-[#F4A7A7]">{player.errorMsg}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => void player.restart(mode)} className="neu-btn inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-[#162238] dark:text-[#FAF2DF] cursor-pointer">
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              {copy.retry}
-            </button>
-            <button type="button" onClick={() => player.useDeviceVoice(mode)} className="neu-btn-accent min-h-[44px] rounded-xl px-3 font-medium cursor-pointer">{copy.useDeviceVoice}</button>
-          </div>
+          <button type="button" onClick={() => void player.restart(mode)} className="neu-btn inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-[#162238] dark:text-[#FAF2DF] cursor-pointer">
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            {copy.retry}
+          </button>
         </div>
       )}
     </div>

@@ -41,6 +41,12 @@ service cloud.firestore {
          lang == 'kn' || lang == 'ml' || lang == 'bn' || lang == 'es');
     }
 
+    function isValidAudioVoice(voice) {
+      return voice is string &&
+        (voice == 'Vindemiatrix' || voice == 'Sulafat' || voice == 'Gacrux' ||
+         voice == 'Iapetus' || voice == 'Charon' || voice == 'Kore');
+    }
+
     function isValidDateString(d) {
       return d is string && d.size() <= 16 && d.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$');
     }
@@ -65,7 +71,7 @@ service cloud.firestore {
           'lastChapter', 'lastVerse', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'uid', 'displayName', 'email', 'photoURL', 'preferredLanguage', 'darkMode',
+          'uid', 'displayName', 'email', 'photoURL', 'preferredLanguage', 'audioVoice', 'darkMode',
           'currentStreak', 'longestStreak', 'lastReadDate', 'totalVersesRead',
           'lastChapter', 'lastVerse', 'createdAt', 'updatedAt'
         ]) &&
@@ -74,6 +80,7 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
         isValidPhotoUrl(data) &&
         isValidLanguage(data.preferredLanguage) &&
+        (!('audioVoice' in data) || isValidAudioVoice(data.audioVoice)) &&
         data.darkMode is bool &&
         data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 36500 &&
         data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 36500 &&
@@ -142,6 +149,9 @@ service cloud.firestore {
           ]) ||
           incoming().diff(existing()).affectedKeys().hasOnly([
             'darkMode', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'audioVoice', 'updatedAt'
           ])
         );
       allow delete: if false;

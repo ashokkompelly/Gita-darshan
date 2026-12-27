@@ -30,16 +30,15 @@ export const SUPPORTED_LANGUAGES: ReadonlyArray<{
   name: string;
   nativeName: string;
   speechLocale: string;
-  voice: string;
 }> = [
-  { code: 'en', name: 'English', nativeName: 'English', speechLocale: 'en-IN', voice: 'Kore' },
-  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', speechLocale: 'hi-IN', voice: 'Kore' },
-  { code: 'te', name: 'Telugu', nativeName: 'తెలుగు', speechLocale: 'te-IN', voice: 'Zephyr' },
-  { code: 'ta', name: 'Tamil', nativeName: 'தமிழ்', speechLocale: 'ta-IN', voice: 'Kore' },
-  { code: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ', speechLocale: 'kn-IN', voice: 'Zephyr' },
-  { code: 'ml', name: 'Malayalam', nativeName: 'മലയാളം', speechLocale: 'ml-IN', voice: 'Kore' },
-  { code: 'bn', name: 'Bengali', nativeName: 'বাংলা', speechLocale: 'bn-IN', voice: 'Zephyr' },
-  { code: 'es', name: 'Spanish', nativeName: 'Español', speechLocale: 'es-ES', voice: 'Charon' },
+  { code: 'en', name: 'English', nativeName: 'English', speechLocale: 'en-IN' },
+  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', speechLocale: 'hi-IN' },
+  { code: 'te', name: 'Telugu', nativeName: 'తెలుగు', speechLocale: 'te-IN' },
+  { code: 'ta', name: 'Tamil', nativeName: 'தமிழ்', speechLocale: 'ta-IN' },
+  { code: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ', speechLocale: 'kn-IN' },
+  { code: 'ml', name: 'Malayalam', nativeName: 'മലയാളം', speechLocale: 'ml-IN' },
+  { code: 'bn', name: 'Bengali', nativeName: 'বাংলা', speechLocale: 'bn-IN' },
+  { code: 'es', name: 'Spanish', nativeName: 'Español', speechLocale: 'es-ES' },
 ];
 
 export const CHAPTER_VERSE_COUNTS: readonly number[] = [

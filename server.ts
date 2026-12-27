@@ -5,12 +5,19 @@ import fs from 'fs';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
+import { getDailyChant } from './src/data/dailyChants.ts';
+import {
+  DEFAULT_AUDIO_VOICE,
+  isAudioVoiceId,
+  type AudioVoiceId,
+} from './src/data/audioVoices.ts';
 import {
   isValidChapterVerse,
   isValidLanguageCode,
   getLanguageMeta,
   type LanguageCode,
 } from './src/utils/gitaLogic.ts';
+import { normalizeSpeechText } from './src/utils/speechText.ts';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config();
@@ -32,10 +39,11 @@ const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({
 // Dedicated v1beta Gemini client for TTS audio generation
 const audioAi = process.env.GEMINI_API_KEY ? new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
-  apiVersion: 'v1beta',
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  httpOptions: {
+    apiVersion: 'v1beta',
+    headers: { 'User-Agent': 'aistudio-build' },
+  },
 }) : null;
-
 interface CachedSloka {
   chapter: number;
   verse: number;
@@ -185,7 +193,7 @@ function extractErrorDetails(err: unknown): { status: number; message: string; r
   ) {
     return {
       status: 429,
-      message: 'Studio audio limit reached. Playing with device voice.',
+      message: 'App audio generation is temporarily rate limited.',
       raw: msg,
     };
   }
@@ -350,39 +358,79 @@ Return JSON matching the requested schema.`,
 });
 
 app.post('/api/gita/audio', async (req: Request, res: Response) => {
+  const chapter = Number(req.body?.chapter);
+  const verse = Number(req.body?.verse);
+  const rawLang = String(req.body?.language ?? 'en');
+  const rawAudioVoice = req.body?.audioVoice ?? DEFAULT_AUDIO_VOICE;
+  const mode = req.body?.mode === 'sanskrit' ? 'sanskrit' : 'meaning';
+  const rawText = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1800) : '';
+  const text = normalizeSpeechText(rawText, mode);
+
+  if (!isValidChapterVerse(chapter, verse)) {
+    res.status(400).json({ error: 'Invalid chapter or verse number.' });
+    return;
+  }
+  if (!isValidLanguageCode(rawLang)) {
+    res.status(400).json({ error: 'Unsupported language.' });
+    return;
+  }
+  if (!isAudioVoiceId(rawAudioVoice)) {
+    res.status(400).json({ error: 'Unsupported audio voice.' });
+    return;
+  }
+  if (!text) {
+    res.status(400).json({ error: 'No text provided for audio recitation.' });
+    return;
+  }
+
+  // Preserve the existing canonical Gita cache keys across meaning languages.
+  const cacheScope = mode === 'sanskrit' ? `sanskrit_${chapter}_${verse}` : `meaning_${chapter}_${verse}_${rawLang}`;
+  await serveAudio(res, { text, mode, language: rawLang, audioVoice: rawAudioVoice, cacheScope });
+});
+
+app.post('/api/chants/audio', async (req: Request, res: Response) => {
+  const chantId = typeof req.body?.chantId === 'string' ? req.body.chantId : '';
+  const chant = getDailyChant(chantId);
+  if (!chant) {
+    res.status(400).json({ error: 'Unknown daily chanting shloka.' });
+    return;
+  }
+  const rawLang = String(req.body?.language ?? 'en');
+  const rawAudioVoice = req.body?.audioVoice ?? DEFAULT_AUDIO_VOICE;
+  if (!isValidLanguageCode(rawLang)) {
+    res.status(400).json({ error: 'Unsupported language.' });
+    return;
+  }
+  if (!isAudioVoiceId(rawAudioVoice)) {
+    res.status(400).json({ error: 'Unsupported audio voice.' });
+    return;
+  }
+  if (req.body?.mode !== 'sanskrit') {
+    res.status(400).json({ error: 'Daily chanting audio supports Sanskrit recitation only.' });
+    return;
+  }
+
+  // The bundled catalog is the only source for this endpoint; never synthesize client text.
+  await serveAudio(res, {
+    text: normalizeSpeechText(chant.sanskrit, 'sanskrit'),
+    mode: 'sanskrit',
+    language: rawLang,
+    audioVoice: rawAudioVoice,
+    cacheScope: `chant_sanskrit_${chant.id}`,
+  });
+});
+
+interface AudioRequest {
+  text: string;
+  mode: 'sanskrit' | 'meaning';
+  language: LanguageCode;
+  audioVoice: AudioVoiceId;
+  cacheScope: string;
+}
+
+async function serveAudio(res: Response, { text, mode, language, audioVoice, cacheScope }: AudioRequest): Promise<void> {
   try {
-    const chapter = Number(req.body?.chapter);
-    const verse = Number(req.body?.verse);
-    const rawLang = String(req.body?.language ?? 'en');
-    const mode = req.body?.mode === 'sanskrit' ? 'sanskrit' : 'meaning';
-    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1800) : '';
-    // Strip trailing Devanagari/Arabic verse numerals and double dandas so TTS chants cleanly
-    const text =
-      mode === 'sanskrit'
-        ? rawText
-            .replace(/[॥।]\s*[०-९\d]+\s*[॥।]/g, '')
-            .replace(/[॥।]+/g, '। ')
-            .replace(/\s+/g, ' ')
-            .trim()
-        : rawText.replace(/\s+/g, ' ').trim();
-
-    if (!isValidChapterVerse(chapter, verse)) {
-      res.status(400).json({ error: 'Invalid chapter or verse number.' });
-      return;
-    }
-    if (!isValidLanguageCode(rawLang)) {
-      res.status(400).json({ error: 'Unsupported language.' });
-      return;
-    }
-    if (!text) {
-      res.status(400).json({ error: 'No text provided for audio recitation.' });
-      return;
-    }
-
-    // Sanskrit recitation uses the same voice/language regardless of selected meaning language,
-    // so sharing one canonical cache key prevents redundant Free Tier API calls.
-    const cacheScope = mode === 'sanskrit' ? `sanskrit_${chapter}_${verse}` : `meaning_${chapter}_${verse}_${rawLang}`;
-    const cacheHash = hashAudioKey(`${cacheScope}_${text}`);
+    const cacheHash = hashAudioKey(`${cacheScope}_${text}_${audioVoice}_app-audio-v3`);
 
     const memHit = audioCache.get(cacheHash);
     if (memHit) {
@@ -398,11 +446,7 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
     }
 
     if (!audioAi) {
-      res.json({
-        fallback: 'device',
-        reason: 'Using device voice (studio audio not configured).',
-        retryAfterSeconds: 300,
-      });
+      res.status(503).json({ error: 'App audio generation is not configured.' });
       return;
     }
 
@@ -410,9 +454,8 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
     const now = Date.now();
     if (now < ttsCooldownUntil) {
       const remainingMs = ttsCooldownUntil - now;
-      res.json({
-        fallback: 'device',
-        reason: `Playing with device voice · studio audio resets in ~${formatRetryWait(remainingMs)}`,
+      res.status(429).json({
+        error: 'App audio generation is temporarily rate limited.',
         retryAfterSeconds: Math.ceil(remainingMs / 1000),
       });
       return;
@@ -432,19 +475,18 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
     }
     if (recentTtsTimestamps.length >= RPM_LIMIT) {
       const waitMs = Math.max(5_000, RPM_WINDOW_MS - (now - recentTtsTimestamps[0]));
-      res.json({
-        fallback: 'device',
-        reason: `Playing with device voice · studio audio ready in ~${formatRetryWait(waitMs)}`,
+      res.status(429).json({
+        error: 'App audio generation is temporarily rate limited.',
         retryAfterSeconds: Math.ceil(waitMs / 1000),
       });
       return;
     }
 
     recentTtsTimestamps.push(now);
-    const langMeta = getLanguageMeta(rawLang);
+    const langMeta = getLanguageMeta(language);
     const speechStyle =
       mode === 'sanskrit'
-        ? 'Calm, reverent, measured Sanskrit shloka recitation with gentle rhythmic pauses and serene temple warmth'
+        ? 'Recite this Sanskrit shloka slowly and clearly in a gentle devotional chanting cadence, not as ordinary conversation. Pronounce every syllable distinctly, sustain long vowels naturally, keep an even unhurried rhythm, and pause at each line break and danda (। or ॥). Do not rush, add words, or use instrumental accompaniment.'
         : `Warm, calm, articulate spiritual narrator speaking clearly in ${langMeta.name} with peaceful pacing`;
 
     const synthesizePromise = (async (): Promise<CachedAudioPayload> => {
@@ -452,12 +494,17 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
         model: process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
         input: [
           {
-            type: 'text',
-            text,
-            annotations: [
+            type: 'user_input',
+            content: [
               {
-                type: 'speech_metadata',
-                style: speechStyle,
+                type: 'text',
+                text,
+                annotations: [
+                  {
+                    type: 'speech_metadata',
+                    style: speechStyle,
+                  },
+                ],
               },
             ],
           },
@@ -467,7 +514,7 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
           speech_config: [
             {
               language: mode === 'sanskrit' ? 'hi-IN' : langMeta.speechLocale,
-              voice: mode === 'sanskrit' ? 'Charon' : langMeta.voice,
+              voice: audioVoice,
             },
           ],
         },
@@ -500,22 +547,17 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
     if (status === 429) {
       const delayMs = parseRetryDelayMs(raw);
       ttsCooldownUntil = Date.now() + delayMs;
-      console.warn(`Studio TTS rate-limited; falling back to device voice for ${formatRetryWait(delayMs)}.`);
-      res.json({
-        fallback: 'device',
-        reason: `Playing with device voice · studio audio resets in ~${formatRetryWait(delayMs)}`,
+      console.warn(`App audio generation rate-limited for ${formatRetryWait(delayMs)}.`);
+      res.status(429).json({
+        error: 'App audio generation is temporarily rate limited.',
         retryAfterSeconds: Math.ceil(delayMs / 1000),
       });
       return;
     }
-    console.warn('Studio TTS unavailable; falling back to device voice.');
-    res.json({
-      fallback: 'device',
-      reason: 'Playing with device voice right now.',
-      retryAfterSeconds: 30,
-    });
+    console.warn('App audio generation failed.');
+    res.status(502).json({ error: 'App audio generation failed.' });
   }
-});
+}
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
