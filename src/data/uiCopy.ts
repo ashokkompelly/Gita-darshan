@@ -1416,20 +1416,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'Krishna imparts timeless wisdom of the Self and selfless action',
       captionTemplate: 'Ch. {ref} — Krishna offers timeless counsel on the eternal Self and selfless duty.',
     },
+    karma_yoga: {
+      title: 'Offering of Selfless Action',
+      subtitle: 'Duty performed in sacred equanimity without clinging to reward',
+      captionTemplate: 'Ch. {ref} — Performing selfless duty as an offering purifies the heart and brings lasting peace.',
+    },
     sacred_knowledge: {
       title: 'Lamp of Sacred Wisdom',
       subtitle: 'Evening discourse on knowledge, devotion, and inner awakening',
       captionTemplate: 'Ch. {ref} — Beside the quiet pavilion lamps, Krishna illuminates the path of sacred wisdom.',
+    },
+    lotus_renunciation: {
+      title: 'The Untouched Lotus',
+      subtitle: 'Like water droplets on a lotus leaf, serene awareness stays free',
+      captionTemplate: 'Ch. {ref} — Like raindrops resting untouched on a lotus leaf, serene action remains free from clinging.',
     },
     dhyana_serenity: {
       title: 'Stillness of Meditation',
       subtitle: 'Composed awareness under the banyan canopy at twilight',
       captionTemplate: 'Ch. {ref} — In serene stillness beneath the banyan sky, Krishna guides Arjuna toward inner balance.',
     },
+    cosmic_pearls: {
+      title: 'Pearls on a Golden Thread',
+      subtitle: 'All creation rests gently upon the luminous Supreme Spirit',
+      captionTemplate: 'Ch. {ref} — All worlds rest upon the Divine like luminous pearls strung on a single golden thread.',
+    },
+    devotion_offering: {
+      title: 'Offering of Pure Love',
+      subtitle: 'A leaf, flower, fruit, or drop of water cherished by the Divine',
+      captionTemplate: 'Ch. {ref} — Even a leaf, flower, fruit, or drop of water offered with love is cherished deeply.',
+    },
     vishwaroopa_cosmic: {
       title: 'The Universal Form',
       subtitle: 'Cosmic radiance revealed as Arjuna bows in humble reverence',
       captionTemplate: 'Ch. {ref} — The cosmic glory unfolds as Krishna reveals His universal form to humbled Arjuna.',
+    },
+    bhakti_compassion: {
+      title: 'Harmony of Devotion',
+      subtitle: 'Krishna’s serene flute uniting forest, creatures, and heart in love',
+      captionTemplate: 'Ch. {ref} — A gentle heart filled with compassion and harmony toward all beings is dearest to Krishna.',
+    },
+    ashvattha_banyan: {
+      title: 'The Eternal Ashvattha Tree',
+      subtitle: 'Roots ascending into celestial light above a tranquil valley',
+      captionTemplate: 'Ch. {ref} — Rooted above in eternal light, the cosmic Ashvattha tree nourishes every living heart.',
     },
     surrender_dawn: {
       title: 'Resolution at Sunrise',
@@ -1448,20 +1478,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'श्रीकृष्ण आत्मा और निष्काम कर्म का शाश्वत ज्ञान देते हैं',
       captionTemplate: 'अ. {ref} — श्रीकृष्ण नित्य आत्मा और निष्काम कर्तव्य का अमूल्य उपदेश देते हैं।',
     },
+    karma_yoga: {
+      title: 'निष्काम कर्म यज्ञ',
+      subtitle: 'फल की कामना त्यागकर अर्पण भाव से किया गया पवित्र कर्तव्य',
+      captionTemplate: 'अ. {ref} — अर्पण भाव से किया गया निष्काम कर्म मन को शुद्ध कर चिरशांति देता है।',
+    },
     sacred_knowledge: {
       title: 'ज्ञान का पावन दीप',
       subtitle: 'ज्ञान, भक्ति और आत्मजागरण पर शांत सायंकालीन संवाद',
       captionTemplate: 'अ. {ref} — शांत दीपकों के प्रकाश में श्रीकृष्ण दिव्य ज्ञान का मार्ग प्रकाशित करते हैं।',
+    },
+    lotus_renunciation: {
+      title: 'कमलपत्र सम निर्लेप भाव',
+      subtitle: 'जल की बूँदों से अछूते कमलपत्र की भाँति शांत और मुक्त चेतना',
+      captionTemplate: 'अ. {ref} — कमल के पत्ते पर जल की बूँद की तरह निष्काम कर्म आसक्ति से मुक्त रहता है।',
     },
     dhyana_serenity: {
       title: 'ध्यान की निश्चल शांति',
       subtitle: 'वटवृक्ष की छाया में सायंकालीन एकाग्र चेतना',
       captionTemplate: 'अ. {ref} — शांत वटवृक्ष के नीचे श्रीकृष्ण अर्जुन को अंतर्मन के संतुलन की राह दिखाते हैं।',
     },
+    cosmic_pearls: {
+      title: 'स्वर्ण सूत्र में पिरोए मोती',
+      subtitle: 'सम्पूर्ण सृष्टि परमात्मा में एक माला के मोतियों की भाँति समाई है',
+      captionTemplate: 'अ. {ref} — संपूर्ण ब्रह्मांड एक स्वर्ण सूत्र में पिरोए मोतियों की तरह परमात्मा पर टिका है।',
+    },
+    devotion_offering: {
+      title: 'निर्मल भक्ति का अर्पण',
+      subtitle: 'प्रेमपूर्वक अर्पित पत्र, पुष्प, फल या जल भी परमात्मा को अत्यंत प्रिय है',
+      captionTemplate: 'अ. {ref} — सच्ची भक्ति से अर्पित एक पत्ता, फूल, फल या जल की बूँद भी ईश्वर प्रेम से स्वीकारते हैं।',
+    },
     vishwaroopa_cosmic: {
       title: 'विश्वरूप दर्शन',
       subtitle: 'अनंत विराट रूप के समक्ष नतमस्तक होते अर्जुन',
       captionTemplate: 'अ. {ref} — श्रीकृष्ण विनम्र अर्जुन के समक्ष अपना अनंत विश्वरूप प्रकट करते हैं।',
+    },
+    bhakti_compassion: {
+      title: 'भक्ति और करुणा का स्वर',
+      subtitle: 'श्रीकृष्ण की मधुर वंशी से प्राणीमात्र में प्रेम और समभाव का विस्तार',
+      captionTemplate: 'अ. {ref} — सभी प्राणियों के प्रति मैत्री और करुणा से भरा हृदय श्रीकृष्ण को अत्यंत प्रिय है।',
+    },
+    ashvattha_banyan: {
+      title: 'शाश्वत अश्वत्थ वृक्ष',
+      subtitle: 'ऊर्ध्वमूल में दिव्य प्रकाश से जुड़ा अनंत ब्रह्मांडीय वटवृक्ष',
+      captionTemplate: 'अ. {ref} — ऊपर शाश्वत प्रकाश में जड़ जमाए दिव्य अश्वत्थ वृक्ष संपूर्ण सृष्टि का पोषण करता है।',
     },
     surrender_dawn: {
       title: 'सूर्योदय पर संकल्प',
@@ -1480,20 +1540,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'ఆత్మజ్ఞానం, నిష్కామ కర్మలపై శ్రీకృష్ణుని శాశ్వత బోధన',
       captionTemplate: 'అ. {ref} — శాశ్వతమైన ఆత్మ మరియు నిష్కామ కర్మపై శ్రీకృష్ణుడు దివ్యోపదేశం అందిస్తున్నాడు.',
     },
+    karma_yoga: {
+      title: 'నిష్కామ కర్మ యజ్ఞం',
+      subtitle: 'ఫలాపేక్ష లేకుండా అర్పణ భావంతో ఆచరించే పవిత్ర కర్తవ్యం',
+      captionTemplate: 'అ. {ref} — అర్పణ భావంతో చేసే నిష్కామ కర్మ హృదయాన్ని శుద్ధి చేసి శాశ్వత శాంతిని ప్రసాదిస్తుంది.',
+    },
     sacred_knowledge: {
       title: 'పవిత్ర జ్ఞాన దీపం',
       subtitle: 'జ్ఞానం, భక్తి మరియు ఆత్మజాగరణపై సాయంత్రపు ప్రశాంత సంవాదం',
       captionTemplate: 'అ. {ref} — ప్రశాంత దీపాల వెలుగులో శ్రీకృష్ణుడు పవిత్ర జ్ఞాన మార్గాన్ని చూపిస్తున్నాడు.',
+    },
+    lotus_renunciation: {
+      title: 'తామరాకుపై నీటిబొట్టు',
+      subtitle: 'నీరు అంటని తామరాకు వలె ప్రశాంతంగా, అసక్తతతో ఉండే ఆత్మస్థితి',
+      captionTemplate: 'అ. {ref} — తామరాకుపై నీటిబొట్టులా ఆసక్తి లేకుండా చేసే కర్మ పరమ ప్రశాంతతను ఇస్తుంది.',
     },
     dhyana_serenity: {
       title: 'ధ్యాన ప్రశాంతత',
       subtitle: 'మర్రిచెట్టు నీడన సంధ్యావేళ ఏకాగ్రతతో కూడిన ఆత్మస్థితి',
       captionTemplate: 'అ. {ref} — ప్రశాంతమైన మర్రిచెట్టు క్రింద శ్రీకృష్ణుడు అర్జునునికి మనోసమతుల్యతను బోధిస్తున్నాడు.',
     },
+    cosmic_pearls: {
+      title: 'బంగారు దారంలో ముత్యాలు',
+      subtitle: 'సమస్త సృష్టి ఒకే దివ్య సూత్రంపై కూర్చిన ముత్యాల వలె వెలుగొందుతుంది',
+      captionTemplate: 'అ. {ref} — సమస్త లోకాలు ఒకే బంగారు దారంలో కూర్చిన ముత్యాల వలె పరమాత్మపై ఆధారపడి ఉన్నాయి.',
+    },
+    devotion_offering: {
+      title: 'నిర్మల భక్తి సమర్పణ',
+      subtitle: 'ప్రేమతో సమర్పించిన ఆకు, పువ్వు, ఫలం లేదా నీటిబొట్టును భగవంతుడు స్వీకరిస్తాడు',
+      captionTemplate: 'అ. {ref} — స్వచ్ఛమైన భక్తితో సమర్పించిన చిన్న ఆకు, పువ్వు, ఫలం లేదా జలమైనా పరమాత్మకు ప్రియమే.',
+    },
     vishwaroopa_cosmic: {
       title: 'విశ్వరూప దర్శనం',
       subtitle: 'అనంత దివ్యతేజస్సును దర్శించి నమస్కరించిన అర్జునుడు',
       captionTemplate: 'అ. {ref} — వినయంతో నమస్కరించిన అర్జునునికి శ్రీకృష్ణుడు తన అనంత విశ్వరూపాన్ని దర్శింపజేస్తున్నాడు.',
+    },
+    bhakti_compassion: {
+      title: 'భక్తి & కరుణా నాదం',
+      subtitle: 'శ్రీకృష్ణుని వేణుగానంలో ప్రకృతి, ప్రాణుల మధ్య మైత్రి మరియు ప్రేమ',
+      captionTemplate: 'అ. {ref} — సమస్త ప్రాణులపై మైత్రి, కరుణ కలిగిన నిర్మల హృదయం శ్రీకృష్ణునికి అత్యంత ప్రియం.',
+    },
+    ashvattha_banyan: {
+      title: 'శాశ్వత అశ్వత్థ వృక్షం',
+      subtitle: 'పైనుండే దివ్యకాంతిలో వేళ్లు కలిగిన అనంత విశ్వవృక్షం',
+      captionTemplate: 'అ. {ref} — పైన శాశ్వత వెలుగులో వేళ్లున్న అశ్వత్థ వృక్షం ప్రతి జీవుని హృదయాన్ని పోషిస్తుంది.',
     },
     surrender_dawn: {
       title: 'ఉషోదయ సంకల్పం',
@@ -1512,20 +1602,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'ஆன்மா மற்றும் நிஷ்காம கர்மம் பற்றிய கிருஷ்ணரின் நித்திய ஞானம்',
       captionTemplate: 'அ. {ref} — நித்திய ஆன்மா மற்றும் தன்னலமற்ற கடமை பற்றி கிருஷ்ணர் உபதேசிக்கிறார்.',
     },
+    karma_yoga: {
+      title: 'தன்னலமற்ற கர்ம வேள்வி',
+      subtitle: 'பலன் எதிர்பாராது அர்ப்பணிப்பு உணர்வுடன் செய்யப்படும் புனித கடமை',
+      captionTemplate: 'அ. {ref} — அர்ப்பணிப்புடன் செய்யப்படும் தன்னலமற்ற கடமை உள்ளத்தைத் தூய்மையாக்கி அமைதி தரும்.',
+    },
     sacred_knowledge: {
       title: 'புனித ஞான தீபம்',
       subtitle: 'ஞானம், பக்தி மற்றும் உள்விழிப்பு பற்றிய மாலை உரையாடல்',
       captionTemplate: 'அ. {ref} — அமைதியான விளக்கொளியில் கிருஷ்ணர் புனித ஞானப் பாதையை ஒளிரச் செய்கிறார்.',
+    },
+    lotus_renunciation: {
+      title: 'தாமரை இலை நீர்',
+      subtitle: 'தாமரை இலையில் ஒட்டாத நீர்த்துளியைப் போல் பற்றற்ற அமைதியான விழிப்பு',
+      captionTemplate: 'அ. {ref} — தாமரை இலையில் நீர் ஒட்டாதது போல் பற்றற்ற செயல் மன அமைதியைத் தருகிறது.',
     },
     dhyana_serenity: {
       title: 'தியான அமைதி',
       subtitle: 'ஆலமர நிழலில் மாலை வேளையின் நிதானமான விழிப்புணர்வு',
       captionTemplate: 'அ. {ref} — அமைதியான ஆலமரத்தின் கீழ் கிருஷ்ணர் அர்ஜுனனுக்கு மனச் சமநிலையை வழிகாட்டுகிறார்.',
     },
+    cosmic_pearls: {
+      title: 'பொன்னூலில் கோர்த்த முத்துகள்',
+      subtitle: 'பிரபஞ்சம் முழுவதும் ஒரே தெய்வீக நூலில் முத்துகளாக இணைந்துள்ளது',
+      captionTemplate: 'அ. {ref} — அனைத்து உலகங்களும் ஒரே பொன்னூலில் கோர்த்த முத்துகள் போல் இறைவனைச் சார்ந்துள்ளன.',
+    },
+    devotion_offering: {
+      title: 'தூய அன்பின் காணிக்கை',
+      subtitle: 'அன்புடன் படைக்கும் இலை, மலர், கனி அல்லது நீரை இறைவன் ஏற்கிறார்',
+      captionTemplate: 'அ. {ref} — உண்மையான அன்புடன் படைக்கும் ஓர் இலை, பூ, பழம் அல்லது நீரும் இறைவனுக்கு இனியது.',
+    },
     vishwaroopa_cosmic: {
       title: 'விஸ்வரூப தரிசனம்',
       subtitle: 'பிரபஞ்சப் பேரொளியைக் கண்டு பணிந்து வணங்கும் அர்ஜுனன்',
       captionTemplate: 'அ. {ref} — பணிந்த அர்ஜுனனுக்குக் கிருஷ்ணர் தன் பிரபஞ்ச விஸ்வரூபத்தை வெளிப்படுத்துகிறார்.',
+    },
+    bhakti_compassion: {
+      title: 'பக்தி மற்றும் கருணை நாதம்',
+      subtitle: 'கிருஷ்ணரின் புல்லாங்குழலில் இயற்கையும் உயிர்களும் அன்பில் இணையும் காட்சி',
+      captionTemplate: 'அ. {ref} — அனைத்து உயிர்களிடமும் கருணையும் நட்பும் கொண்ட உள்ளம் கிருஷ்ணருக்கு மிகவும் பிரியமானது.',
+    },
+    ashvattha_banyan: {
+      title: 'நித்திய அஸ்வத்த மரம்',
+      subtitle: 'மேலுள்ள தெய்வீக ஒளியில் வேரூன்றி உலகைப் போஷிக்கும் பிரபஞ்ச அரசமரம்',
+      captionTemplate: 'அ. {ref} — மேலுள்ள நித்திய ஒளியில் வேரூன்றிய அஸ்வத்த மரம் அனைத்து உயிர்களையும் வளர்க்கிறது.',
     },
     surrender_dawn: {
       title: 'விடியலில் உறுதிப்பாடு',
@@ -1544,20 +1664,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'ಆತ್ಮ ಮತ್ತು ನಿಷ್ಕಾಮ ಕರ್ಮದ ಕುರಿತು ಕೃಷ್ಣನ ಶಾಶ್ವತ ಜ್ಞಾನ',
       captionTemplate: 'ಅ. {ref} — ಶಾಶ್ವತ ಆತ್ಮ ಮತ್ತು ನಿಸ್ವಾರ್ಥ ಕರ್ತವ್ಯದ ಕುರಿತು ಕೃಷ್ಣನು ದಿವ್ಯ ಉಪದೇಶ ನೀಡುತ್ತಾನೆ.',
     },
+    karma_yoga: {
+      title: 'ನಿಷ್ಕಾಮ ಕರ್ಮ ಯಜ್ಞ',
+      subtitle: 'ಫಲಾಪೇಕ್ಷೆ ಇಲ್ಲದೆ ಅರ್ಪಣ ಭಾವದಿಂದ ಮಾಡುವ ಪವಿತ್ರ ಕರ್ತವ್ಯ',
+      captionTemplate: 'ಅ. {ref} — ಅರ್ಪಣ ಭಾವದಿಂದ ಮಾಡುವ ನಿಸ್ವಾರ್ಥ ಕರ್ಮ ಮನಸ್ಸನ್ನು ಶುದ್ಧಿಗೊಳಿಸಿ ಶಾಂತಿ ನೀಡುತ್ತದೆ.',
+    },
     sacred_knowledge: {
       title: 'ಪವಿತ್ರ ಜ್ಞಾನದೀಪ',
       subtitle: 'ಜ್ಞಾನ, ಭಕ್ತಿ ಮತ್ತು ಆತ್ಮಜಾಗೃತಿಯ ಮೇಲಿನ ಶಾಂತ ಸಂವಾದ',
       captionTemplate: 'ಅ. {ref} — ಶಾಂತ ದೀಪಗಳ ಬೆಳಕಿನಲ್ಲಿ ಕೃಷ್ಣನು ಪವಿತ್ರ ಜ್ಞಾನ ಮಾರ್ಗವನ್ನು ಬೆಳಗುತ್ತಾನೆ.',
+    },
+    lotus_renunciation: {
+      title: 'ತಾವರೆ ಎಲೆಯ ನೀರು',
+      subtitle: 'ನೀರಿಗೆ ಅಂಟದ ತಾವರೆ ಎಲೆಯಂತೆ ನಿರ್ಲಿಪ್ತ ಮತ್ತು ಶಾಂತ ಚೇತನ',
+      captionTemplate: 'ಅ. {ref} — ತಾವರೆ ಎಲೆಯ ಮೇಲಿನ ನೀರಹನಿಯಂತೆ ಆಸಕ್ತಿ ಇಲ್ಲದ ಕರ್ಮವು ಶಾಂತಿಯನ್ನು ಕೊಡುತ್ತದೆ.',
     },
     dhyana_serenity: {
       title: 'ಧ್ಯಾನದ ಶಾಂತತೆ',
       subtitle: 'ಆಲದಮರದ ನೆರಳಿನಲ್ಲಿ ಸಂಜೆಯ ಏಕಾಗ್ರ ಚೇತನ',
       captionTemplate: 'ಅ. {ref} — ಶಾಂತ ಆಲದಮರದ ಕೆಳಗೆ ಕೃಷ್ಣನು ಅರ್ಜುನನಿಗೆ ಮನಸ್ಸಿನ ಸಮತೋಲನವನ್ನು ಬೋಧಿಸುತ್ತಾನೆ.',
     },
+    cosmic_pearls: {
+      title: 'ಸುವರ್ಣ ದಾರದ ಮುತ್ತುಗಳು',
+      subtitle: 'ಸಮಸ್ತ ಸೃಷ್ಟಿ ಒಂದೇ ದಿವ್ಯ ಸೂತ್ರದಲ್ಲಿ ಪೋಣಿಸಿದ ಮುತ್ತುಗಳಂತೆ ನೆಲೆಸಿದೆ',
+      captionTemplate: 'ಅ. {ref} — ಎಲ್ಲಾ ಲೋಕಗಳೂ ಒಂದೇ ಬಂಗಾರದ ದಾರದ ಮುತ್ತುಗಳಂತೆ ಪರಮಾತ್ಮನಲ್ಲಿ ನೆಲೆಸಿವೆ.',
+    },
+    devotion_offering: {
+      title: 'ನಿರ್ಮಲ ಭಕ್ತಿಯ ಅರ್ಪಣೆ',
+      subtitle: 'ಪ್ರೀತಿಯಿಂದ ನೀಡಿದ ಎಲೆ, ಹೂ, ಹಣ್ಣು ಅಥವಾ ನೀರನ್ನೂ ದೇವರು ಸ್ವೀಕರಿಸುತ್ತಾನೆ',
+      captionTemplate: 'ಅ. {ref} — ನಿಷ್ಕಲ್ಮಶ ಭಕ್ತಿಯಿಂದ ಅರ್ಪಿಸಿದ ಎಲೆ, ಹೂವು, ಹಣ್ಣು ಅಥವಾ ನೀರೂ ದೇವರಿಗೆ ಪ್ರಿಯ.',
+    },
     vishwaroopa_cosmic: {
       title: 'ವಿಶ್ವರೂಪ ದರ್ಶನ',
       subtitle: 'ವಿಶ್ವದ ದಿವ್ಯ ತೇಜಸ್ಸಿಗೆ ವಿನಯದಿಂದ ನಮಸ್ಕರಿಸಿದ ಅರ್ಜುನ',
       captionTemplate: 'ಅ. {ref} — ವಿನಮ್ರ ಅರ್ಜುನನಿಗೆ ಕೃಷ್ಣನು ತನ್ನ ಅನಂತ ವಿಶ್ವರೂಪವನ್ನು ಪ್ರಕಟಿಸುತ್ತಾನೆ.',
+    },
+    bhakti_compassion: {
+      title: 'ಭಕ್ತಿ ಮತ್ತು ಕರುಣೆಯ ನಾದ',
+      subtitle: 'ಕೃಷ್ಣನ ಕೊಳಲಿನ ನಾದದಲ್ಲಿ ಪ್ರಕೃತಿ ಮತ್ತು ಜೀವಿಗಳ ಪ್ರೇಮಸಂಗಮ',
+      captionTemplate: 'ಅ. {ref} — ಸಕಲ ಜೀವಿಗಳ ಬಗ್ಗೆ ಕರುಣೆ ಮತ್ತು ಸ್ನೇಹ ಹೊಂದಿರುವ ಹೃದಯ ಕೃಷ್ಣನಿಗೆ ಪ್ರಿಯವಾದುದು.',
+    },
+    ashvattha_banyan: {
+      title: 'ಶಾಶ್ವತ ಅಶ್ವತ್ಥ ವೃಕ್ಷ',
+      subtitle: 'ಮೇಲಿನ ದಿವ್ಯ ಬೆಳಕಿನಲ್ಲಿ ಬೇರು ಬಿಟ್ಟ ಅನಂತ ವಿಶ್ವವೃಕ್ಷ',
+      captionTemplate: 'ಅ. {ref} — ಮೇಲಿನ ಶಾಶ್ವತ ಬೆಳಕಿನಲ್ಲಿ ಬೇರು ಹೊಂದಿದ ಅಶ್ವತ್ಥ ವೃಕ್ಷ ಪ್ರತಿಯೊಂದು ಜೀವವನ್ನೂ ಪೋಷಿಸುತ್ತದೆ.',
     },
     surrender_dawn: {
       title: 'ಸೂರ್ಯೋದಯದ ಸಂಕಲ್ಪ',
@@ -1576,20 +1726,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'ആത്മാവിനെക്കുറിച്ചും നിഷ്കാമ കർമ്മത്തെക്കുറിച്ചും കൃഷ്ണന്റെ ശാശ്വത ജ്ഞാനം',
       captionTemplate: 'അ. {ref} — ശാശ്വതമായ ആത്മാവിനെക്കുറിച്ചും നിസ്വാർത്ഥ കർമ്മത്തെക്കുറിച്ചും കൃഷ്ണൻ ഉപദേശിക്കുന്നു.',
     },
+    karma_yoga: {
+      title: 'നിഷ്കാമ കർമ്മയജ്ഞം',
+      subtitle: 'ഫലാപേക്ഷയില്ലാതെ അർപ്പണഭാവത്തോടെ ചെയ്യുന്ന പുണ്യകർമ്മം',
+      captionTemplate: 'അ. {ref} — അർപ്പണഭാവത്തോടെ ചെയ്യുന്ന നിസ്വാർത്ഥ കർമ്മം മനസ്സ് ശുദ്ധമാക്കി ശാന്തി നൽകുന്നു.',
+    },
     sacred_knowledge: {
       title: 'വിശുദ്ധ ജ്ഞാനദീപം',
       subtitle: 'ജ്ഞാനം, ഭക്തി, ആത്മബോധം എന്നിവയെക്കുറിച്ചുള്ള സായാഹ്ന സംവാദം',
       captionTemplate: 'അ. {ref} — ശാന്തമായ വിളക്കുകളുടെ വെളിച്ചത്തിൽ കൃഷ്ണൻ ജ്ഞാനമാർഗ്ഗം തെളിയിക്കുന്നു.',
+    },
+    lotus_renunciation: {
+      title: 'താമരയിലയിലെ ജലകണം',
+      subtitle: 'വെള്ളം ഒട്ടാത്ത താമരയില പോലെ ശാന്തവും നിർമ്മലവുമായ ബോധം',
+      captionTemplate: 'അ. {ref} — താമരയിലയിലെ ജലകണം പോലെ ആസക്തിയില്ലാത്ത കർമ്മം പരമശാന്തി നൽകുന്നു.',
     },
     dhyana_serenity: {
       title: 'ധ്യാനശാന്തി',
       subtitle: 'ആൽമരത്തണലിൽ സന്ധ്യയുടെ ഏകാഗ്രത',
       captionTemplate: 'അ. {ref} — ശാന്തമായ ആൽമരത്തിന് കീഴിൽ കൃഷ്ണൻ അർജുനനെ മനസ്സമനിലയിലേക്ക് നയിക്കുന്നു.',
     },
+    cosmic_pearls: {
+      title: 'സ്വർണ്ണനൂലിലെ മുത്തുകൾ',
+      subtitle: 'സമസ്ത പ്രപഞ്ചവും ഒരൊറ്റ ദിവ്യസൂത്രത്തിൽ കോർത്ത മുത്തുകൾ പോലെ',
+      captionTemplate: 'അ. {ref} — ലോകങ്ങളെല്ലാം ഒരൊറ്റ സ്വർണ്ണനൂലിലെ മുത്തുകൾ പോലെ ഈശ്വരനിൽ നിലകൊള്ളുന്നു.',
+    },
+    devotion_offering: {
+      title: 'നിർമ്മല ഭക്തിസമർപ്പണം',
+      subtitle: 'സ്നേഹത്തോടെ സമർപ്പിക്കുന്ന ഇലയും പൂവും പഴവും വെള്ളവും ഭഗവാൻ സ്വീകരിക്കുന്നു',
+      captionTemplate: 'അ. {ref} — യഥാർത്ഥ സ്നേഹത്തോടെ നൽകുന്ന ഒരു ഇലയോ പൂവോ പഴമോ ജലമോ ഈശ്വരന് പ്രിയമാണ്.',
+    },
     vishwaroopa_cosmic: {
       title: 'വിശ്വരൂപ ദർശനം',
       subtitle: 'പ്രപഞ്ചതേജസ്സിന് മുന്നിൽ വിനയത്തോടെ നമിക്കുന്ന അർജുനൻ',
       captionTemplate: 'അ. {ref} — വിനീതനായ അർജുനന് കൃഷ്ണൻ തന്റെ അനന്തമായ വിശ്വരൂപം വെളിപ്പെടുത്തുന്നു.',
+    },
+    bhakti_compassion: {
+      title: 'ഭക്തിയും കരുണയും',
+      subtitle: 'കൃഷ്ണന്റെ ഓടക്കുഴൽ നാദത്തിൽ പ്രകൃതിയും ജീവജാലങ്ങളും ഒന്നാകുന്ന ശാന്തി',
+      captionTemplate: 'അ. {ref} — സർവ്വ ജീവികളോടും കരുണയും സൗഹൃദവും ഉള്ള ഹൃദയം കൃഷ്ണന് പ്രിയപ്പെട്ടതാണ്.',
+    },
+    ashvattha_banyan: {
+      title: 'ശാശ്വത അശ്വത്ഥ വൃക്ഷം',
+      subtitle: 'മുകളിലെ ദിവ്യപ്രകാശത്തിൽ വേരുകളുള്ള അനന്ത പ്രപഞ്ചവൃക്ഷം',
+      captionTemplate: 'അ. {ref} — മുകളിലെ ശാശ്വത പ്രകാശത്തിൽ വേരുകളുള്ള അശ്വത്ഥ വൃക്ഷം സർവ്വ ജീവജാലങ്ങളെയും പോഷിപ്പിക്കുന്നു.',
     },
     surrender_dawn: {
       title: 'സൂര്യോദയത്തിലെ നിശ്ചയം',
@@ -1608,20 +1788,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'আত্মা ও নিষ্কাম কর্মের চিরন্তন জ্ঞান দেন শ্রীকৃষ্ণ',
       captionTemplate: 'অ. {ref} — চিরন্তন আত্মা ও নিষ্কাম কর্তব্য সম্পর্কে শ্রীকৃষ্ণ উপদেশ দিচ্ছেন।',
     },
+    karma_yoga: {
+      title: 'নিষ্কাম কর্মযজ্ঞ',
+      subtitle: 'ফলের আশা ত্যাগ করে অর্পণভাবে পালিত পবিত্র কর্তব্য',
+      captionTemplate: 'অ. {ref} — অর্পণভাবে করা নিষ্কাম কর্ম হৃদয়কে শুদ্ধ করে চিরশান্তি আনে।',
+    },
     sacred_knowledge: {
       title: 'পবিত্র জ্ঞানদীপ',
       subtitle: 'জ্ঞান, ভক্তি ও অন্তর্জাগরণ নিয়ে সন্ধ্যার শান্ত সংলাপ',
       captionTemplate: 'অ. {ref} — শান্ত প্রদীপের আলোয় শ্রীকৃষ্ণ পবিত্র জ্ঞানের পথ আলোকিত করেন।',
+    },
+    lotus_renunciation: {
+      title: 'পদ্মপাতায় জলবিন্দু',
+      subtitle: 'জলস্পর্শহীন পদ্মপাতার মতো নিরাসক্ত ও শান্ত চেতনা',
+      captionTemplate: 'অ. {ref} — পদ্মপাতার জলের মতো আসক্তিহীন কর্ম অন্তরে গভীর প্রশান্তি আনে।',
     },
     dhyana_serenity: {
       title: 'ধ্যানের প্রশান্তি',
       subtitle: 'বটবৃক্ষের ছায়ায় সন্ধ্যার সমাহিত চেতনা',
       captionTemplate: 'অ. {ref} — শান্ত বটবৃক্ষের নিচে শ্রীকৃষ্ণ অর্জুনকে মনের ভারসাম্যের পথ দেখান।',
     },
+    cosmic_pearls: {
+      title: 'স্বর্ণসূত্রে গাঁথা মুক্তো',
+      subtitle: 'সমগ্র সৃষ্টি একই দিব্য সূত্রে গাঁথা মুক্তোর মতো বিরাজিত',
+      captionTemplate: 'অ. {ref} — সমগ্র জগৎ একই স্বর্ণসূত্রে গাঁথা মুক্তোর মতো পরমাত্মায় আশ্রিত।',
+    },
+    devotion_offering: {
+      title: 'নির্মল ভক্তির অর্ঘ্য',
+      subtitle: 'ভালোবাসায় নিবেদিত পাতা, ফুল, ফল বা জলও ভগবান সাদরে গ্রহণ করেন',
+      captionTemplate: 'অ. {ref} — খাঁটি ভক্তিতে নিবেদিত একটি পাতা, ফুল, ফল বা জলও ভগবানের কাছে প্রিয়।',
+    },
     vishwaroopa_cosmic: {
       title: 'বিশ্বরূপ দর্শন',
       subtitle: 'মহাজাগতিক জ্যোতির সামনে নতমস্তক অর্জুন',
       captionTemplate: 'অ. {ref} — বিনীত অর্জুনের সামনে শ্রীকৃষ্ণ তাঁর অনন্ত বিশ্বরূপ প্রকাশ করেন।',
+    },
+    bhakti_compassion: {
+      title: 'ভক্তি ও করুণার সুর',
+      subtitle: 'শ্রীকৃষ্ণের বাঁশির সুরে প্রকৃতি ও প্রাণীর মধ্যে মৈত্রী ও ভালোবাসা',
+      captionTemplate: 'অ. {ref} — সকল প্রাণীর প্রতি মৈত্রী ও করুণাপূর্ণ হৃদয় শ্রীকৃষ্ণের অত্যন্ত প্রিয়।',
+    },
+    ashvattha_banyan: {
+      title: 'চিরন্তন অশ্বত্থ বৃক্ষ',
+      subtitle: 'ঊর্ধ্বে দিব্য আলোয় মূলযুক্ত অনন্ত মহাজাগতিক বৃক্ষ',
+      captionTemplate: 'অ. {ref} — ঊর্ধ্বে শাশ্বত আলোয় মূলযুক্ত অশ্বত্থ বৃক্ষ সকল প্রাণকে পুষ্ট করে।',
     },
     surrender_dawn: {
       title: 'সূর্যোদয়ে সংকল্প',
@@ -1640,20 +1850,50 @@ export const SCENE_I18N: Record<LanguageCode, Record<SceneKey, LocalizedSceneTex
       subtitle: 'Krishna imparte la sabiduría eterna del Ser y la acción desinteresada',
       captionTemplate: 'Cap. {ref} — Krishna ofrece su enseñanza eterna sobre el Ser y el deber sin apego.',
     },
+    karma_yoga: {
+      title: 'Ofrenda de Acción Desinteresada',
+      subtitle: 'El deber cumplido con ecuanimidad sagrada y sin apego al fruto',
+      captionTemplate: 'Cap. {ref} — Cumplir el deber como una ofrenda purifica el corazón y trae paz duradera.',
+    },
     sacred_knowledge: {
       title: 'Lámpara de Sabiduría Sagrada',
       subtitle: 'Diálogo vespertino sobre conocimiento, devoción y despertar interior',
       captionTemplate: 'Cap. {ref} — Junto a las lámparas del pabellón, Krishna ilumina el sendero de la sabiduría.',
+    },
+    lotus_renunciation: {
+      title: 'El Loto Intacto',
+      subtitle: 'Como gotas de agua sobre la hoja de loto, la conciencia serena permanece libre',
+      captionTemplate: 'Cap. {ref} — Como la lluvia sobre la hoja de loto, la acción serena permanece libre de apego.',
     },
     dhyana_serenity: {
       title: 'Quietud de la Meditación',
       subtitle: 'Serena conciencia bajo la higuera sagrada al anochecer',
       captionTemplate: 'Cap. {ref} — En calma bajo el cielo sereno, Krishna guía a Arjuna hacia el equilibrio interior.',
     },
+    cosmic_pearls: {
+      title: 'Perlas en un Hilo Dorado',
+      subtitle: 'Toda la creación reposa con ternura en el Espíritu Supremo',
+      captionTemplate: 'Cap. {ref} — Todos los mundos descansan en lo Divino como perlas en un hilo dorado.',
+    },
+    devotion_offering: {
+      title: 'Ofrenda de Amor Puro',
+      subtitle: 'Una hoja, flor, fruto o gota de agua ofrecidos con devoción son atesorados',
+      captionTemplate: 'Cap. {ref} — Incluso una hoja, flor, fruto o gota de agua dada con amor es muy apreciada.',
+    },
     vishwaroopa_cosmic: {
       title: 'La Forma Universal',
       subtitle: 'Resplandor cósmico revelado mientras Arjuna se inclina con reverencia',
       captionTemplate: 'Cap. {ref} — Krishna revela su forma cósmica universal ante un humilde Arjuna.',
+    },
+    bhakti_compassion: {
+      title: 'Armonía de la Devoción',
+      subtitle: 'La flauta serena de Krishna une el bosque, las criaturas y el corazón en amor',
+      captionTemplate: 'Cap. {ref} — Un corazón gentil lleno de compasión hacia todos los seres es amado por Krishna.',
+    },
+    ashvattha_banyan: {
+      title: 'El Eterno Árbol Ashvattha',
+      subtitle: 'Raíces que ascienden hacia la luz celestial sobre un valle sereno',
+      captionTemplate: 'Cap. {ref} — Arraigado en la luz eterna, el árbol cósmico Ashvattha nutre cada corazón.',
     },
     surrender_dawn: {
       title: 'Resolución al Amanecer',

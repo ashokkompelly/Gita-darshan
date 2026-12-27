@@ -28,7 +28,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'The Path of Selfless Action',
     yogaLabel: 'Action Without Attachment',
     verseCount: 43,
-    defaultScene: 'eternal_counsel',
+    defaultScene: 'karma_yoga',
     summary: 'Action performed as an offering purifies the mind, sustains the harmony of the world, and frees the doer from inner restlessness.',
   },
   {
@@ -48,7 +48,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'Action & Inner Renunciation',
     yogaLabel: 'Peace in Work',
     verseCount: 29,
-    defaultScene: 'dhyana_serenity',
+    defaultScene: 'lotus_renunciation',
     summary: 'Both renunciation and selfless service lead to supreme peace when one acts like a lotus leaf untouched by water.',
   },
   {
@@ -68,7 +68,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'Knowledge & Realized Wisdom',
     yogaLabel: 'Divine Presence',
     verseCount: 30,
-    defaultScene: 'sacred_knowledge',
+    defaultScene: 'cosmic_pearls',
     summary: 'Krishna reveals how the entire cosmos rests upon Him like pearls strung gently upon a single luminous thread.',
   },
   {
@@ -78,7 +78,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'The Imperishable Absolute',
     yogaLabel: 'Steady Remembrance',
     verseCount: 28,
-    defaultScene: 'sacred_knowledge',
+    defaultScene: 'eternal_counsel',
     summary: 'Steady remembrance woven into daily life shapes consciousness at every moment and guides the seeker beyond time.',
   },
   {
@@ -88,7 +88,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'Royal Knowledge & Sovereign Secret',
     yogaLabel: 'Loving Devotion',
     verseCount: 34,
-    defaultScene: 'sacred_knowledge',
+    defaultScene: 'devotion_offering',
     summary: 'Even a leaf, flower, fruit, or drop of water offered with sincere love is cherished deeply by the Divine.',
   },
   {
@@ -98,7 +98,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'Divine Glories & Splendor',
     yogaLabel: 'Manifest Radiance',
     verseCount: 42,
-    defaultScene: 'vishwaroopa_cosmic',
+    defaultScene: 'surrender_dawn',
     summary: 'Wherever beauty, clarity, courage, or wisdom shines brilliantly, recognize a spark of the infinite splendor.',
   },
   {
@@ -118,7 +118,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'The Path of Devotion',
     yogaLabel: 'Compassionate Heart',
     verseCount: 20,
-    defaultScene: 'dhyana_serenity',
+    defaultScene: 'bhakti_compassion',
     summary: 'A heart free from malice, friendly and compassionate toward all beings, calm in praise and blame, is dearest to Krishna.',
   },
   {
@@ -128,7 +128,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'The Field & Its Knower',
     yogaLabel: 'Witnessing Awareness',
     verseCount: 34,
-    defaultScene: 'dhyana_serenity',
+    defaultScene: 'lotus_renunciation',
     summary: 'Krishna distinguishes the changing body-mind field from the luminous witnessing consciousness dwelling within every creature.',
   },
   {
@@ -138,7 +138,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'The Three Qualities of Nature',
     yogaLabel: 'Balance of Gunas',
     verseCount: 27,
-    defaultScene: 'dhyana_serenity',
+    defaultScene: 'sacred_knowledge',
     summary: 'Understanding sattva, rajas, and tamas empowers the seeker to step beyond inner turbulence into serene clarity.',
   },
   {
@@ -148,7 +148,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'The Supreme Person',
     yogaLabel: 'Source of Light',
     verseCount: 20,
-    defaultScene: 'vishwaroopa_cosmic',
+    defaultScene: 'ashvattha_banyan',
     summary: 'Through the metaphor of the inverted banyan tree, Krishna illuminates the Supreme Spirit who nourishes sun, moon, and every heart.',
   },
   {
@@ -158,7 +158,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'Divine & Restless Qualities',
     yogaLabel: 'Inner Virtue',
     verseCount: 24,
-    defaultScene: 'sacred_knowledge',
+    defaultScene: 'karma_yoga',
     summary: 'Fearlessness, purity, kindness, truth, and steadiness illuminate the path upward, freeing the heart from anger and pride.',
   },
   {
@@ -168,7 +168,7 @@ export const GITA_CHAPTERS: ReadonlyArray<ChapterMeta> = [
     englishName: 'The Three Divisions of Faith',
     yogaLabel: 'Pure Intention',
     verseCount: 28,
-    defaultScene: 'sacred_knowledge',
+    defaultScene: 'devotion_offering',
     summary: 'Every person is shaped by the quality of their deepest faith—expressed through nourishment, discipline, speech, and giving.',
   },
   {

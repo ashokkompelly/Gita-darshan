@@ -51,9 +51,15 @@ test('navigates next and previous verses across chapter boundaries', () => {
 test('maps narrative scenes for every chapter meaningfully', () => {
   assert.equal(getSceneKeyForVerse(1, 1), 'kurukshetra_conch');
   assert.equal(getSceneKeyForVerse(2, 47), 'eternal_counsel');
+  assert.equal(getSceneKeyForVerse(3, 19), 'karma_yoga');
   assert.equal(getSceneKeyForVerse(4, 7), 'sacred_knowledge');
+  assert.equal(getSceneKeyForVerse(5, 10), 'lotus_renunciation');
   assert.equal(getSceneKeyForVerse(6, 5), 'dhyana_serenity');
+  assert.equal(getSceneKeyForVerse(7, 7), 'cosmic_pearls');
+  assert.equal(getSceneKeyForVerse(9, 26), 'devotion_offering');
   assert.equal(getSceneKeyForVerse(11, 32), 'vishwaroopa_cosmic');
+  assert.equal(getSceneKeyForVerse(12, 13), 'bhakti_compassion');
+  assert.equal(getSceneKeyForVerse(15, 1), 'ashvattha_banyan');
   assert.equal(getSceneKeyForVerse(18, 66), 'surrender_dawn');
 });
 

@@ -3,9 +3,15 @@ export type LanguageCode = 'en' | 'hi' | 'te' | 'ta' | 'kn' | 'ml' | 'bn' | 'es'
 export type SceneKey =
   | 'kurukshetra_conch'
   | 'eternal_counsel'
+  | 'karma_yoga'
   | 'sacred_knowledge'
+  | 'lotus_renunciation'
   | 'dhyana_serenity'
+  | 'cosmic_pearls'
+  | 'devotion_offering'
   | 'vishwaroopa_cosmic'
+  | 'bhakti_compassion'
+  | 'ashvattha_banyan'
   | 'surrender_dawn';
 
 export interface ChapterMeta {
@@ -181,16 +187,21 @@ export function getSceneKeyForVerse(chapter: number, verse: number): SceneKey {
   if (chapter === 2) {
     return verse <= 10 ? 'kurukshetra_conch' : 'eternal_counsel';
   }
-  if (chapter === 3) return 'eternal_counsel';
+  if (chapter === 3) return 'karma_yoga';
   if (chapter === 4) return 'sacred_knowledge';
-  if (chapter === 5) return verse <= 15 ? 'eternal_counsel' : 'dhyana_serenity';
+  if (chapter === 5) return 'lotus_renunciation';
   if (chapter === 6) return 'dhyana_serenity';
-  if (chapter === 7 || chapter === 8 || chapter === 9) return 'sacred_knowledge';
-  if (chapter === 10) return verse <= 18 ? 'sacred_knowledge' : 'vishwaroopa_cosmic';
+  if (chapter === 7) return 'cosmic_pearls';
+  if (chapter === 8) return 'eternal_counsel';
+  if (chapter === 9) return 'devotion_offering';
+  if (chapter === 10) return 'surrender_dawn';
   if (chapter === 11) return 'vishwaroopa_cosmic';
-  if (chapter === 12 || chapter === 13 || chapter === 14) return 'dhyana_serenity';
-  if (chapter === 15) return 'vishwaroopa_cosmic';
-  if (chapter === 16 || chapter === 17) return 'sacred_knowledge';
+  if (chapter === 12) return 'bhakti_compassion';
+  if (chapter === 13) return 'lotus_renunciation';
+  if (chapter === 14) return 'sacred_knowledge';
+  if (chapter === 15) return 'ashvattha_banyan';
+  if (chapter === 16) return 'karma_yoga';
+  if (chapter === 17) return 'devotion_offering';
   if (chapter === 18) {
     return verse >= 55 ? 'surrender_dawn' : 'eternal_counsel';
   }
@@ -214,12 +225,24 @@ export function getSceneMomentCaption(chapter: number, verse: number): string {
       return `Ch. ${chapter}.${verse} — On the chariot between both armies at dawn, Arjuna confides his doubt to Krishna.`;
     case 'eternal_counsel':
       return `Ch. ${chapter}.${verse} — Krishna offers timeless counsel on the eternal Self and selfless duty.`;
+    case 'karma_yoga':
+      return `Ch. ${chapter}.${verse} — Performing selfless duty as an offering purifies the heart and brings lasting peace.`;
     case 'sacred_knowledge':
       return `Ch. ${chapter}.${verse} — Beside the quiet pavilion lamps, Krishna illuminates the path of sacred wisdom.`;
+    case 'lotus_renunciation':
+      return `Ch. ${chapter}.${verse} — Like raindrops resting untouched on a lotus leaf, serene action remains free from clinging.`;
     case 'dhyana_serenity':
       return `Ch. ${chapter}.${verse} — In serene stillness beneath the banyan sky, Krishna guides Arjuna toward inner balance.`;
+    case 'cosmic_pearls':
+      return `Ch. ${chapter}.${verse} — All worlds rest upon the Divine like luminous pearls strung on a single golden thread.`;
+    case 'devotion_offering':
+      return `Ch. ${chapter}.${verse} — Even a leaf, flower, fruit, or drop of water offered with love is cherished deeply.`;
     case 'vishwaroopa_cosmic':
       return `Ch. ${chapter}.${verse} — The cosmic glory unfolds as Krishna reveals His universal form to humbled Arjuna.`;
+    case 'bhakti_compassion':
+      return `Ch. ${chapter}.${verse} — A gentle heart filled with compassion and harmony toward all beings is dearest to Krishna.`;
+    case 'ashvattha_banyan':
+      return `Ch. ${chapter}.${verse} — Rooted above in eternal light, the cosmic Ashvattha tree nourishes every living heart.`;
     case 'surrender_dawn':
       return `Ch. ${chapter}.${verse} — Dawn breaks with renewed clarity as Arjuna lifts his bow in trust beside Krishna.`;
   }
