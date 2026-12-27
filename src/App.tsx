@@ -21,6 +21,7 @@ import {
   getDailyVerse,
   getNextVerse,
   getPrevVerse,
+  getRandomVerse,
   getVerseId,
   calculateStreak,
   formatLocalDateKey,
@@ -543,6 +544,11 @@ export default function App() {
                           handleSelectVerse(next.chapter, next.verse);
                         }}
                         onJumpToDaily={() => handleSelectVerse(dailyVerse.chapter, dailyVerse.verse)}
+                        onRandomVerse={() => {
+                          const random = getRandomVerse(chapter, verse);
+                          handleSelectVerse(random.chapter, random.verse);
+                          showToast(formatTemplate(copy.toasts.randomVerse, { ref: `${random.chapter}.${random.verse}` }));
+                        }}
                         onOpenChapters={() => setActiveTab('chapters')}
                       />
                     )}

@@ -11,6 +11,7 @@ import {
   Loader2,
   RotateCcw,
   BookOpen,
+  Shuffle,
 } from 'lucide-react';
 import { GITA_CHAPTERS } from '../data/gitaCatalog';
 import { FEATURED_VERSES, type SlokaContent, type WordMeaning } from '../data/featuredVerses';
@@ -46,6 +47,7 @@ interface VerseReaderViewProps {
   onPrev: () => void;
   onNext: () => void;
   onJumpToDaily: () => void;
+  onRandomVerse: () => void;
   onOpenChapters: () => void;
 }
 
@@ -111,6 +113,7 @@ export function VerseReaderView({
   onPrev,
   onNext,
   onJumpToDaily,
+  onRandomVerse,
   onOpenChapters,
 }: VerseReaderViewProps) {
   const chapterMeta = GITA_CHAPTERS[chapter - 1];
@@ -298,11 +301,22 @@ export function VerseReaderView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            id="random-shloka-btn"
+            onClick={onRandomVerse}
+            aria-label={copy.reader.randomAria}
+            className="neu-btn inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-2xl text-xs font-semibold text-[#1A4B78] dark:text-[#E5B85B] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{copy.reader.randomShloka}</span>
+          </button>
+
           {!isDailyVerse && (
             <button
               type="button"
               onClick={onJumpToDaily}
-              className="neu-btn min-h-[42px] px-4 rounded-2xl text-xs font-medium text-[#1A4B78] dark:text-[#E5B85B] whitespace-nowrap shrink-0 cursor-pointer"
+              className="neu-btn min-h-[42px] px-4 rounded-2xl text-xs font-medium text-[#4A5A75] dark:text-[#D9C7A3] whitespace-nowrap shrink-0 cursor-pointer"
             >
               {copy.reader.todaysVerse}
             </button>

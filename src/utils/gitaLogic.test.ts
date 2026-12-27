@@ -8,6 +8,7 @@ import {
   parseVerseId,
   getNextVerse,
   getPrevVerse,
+  getRandomVerse,
   getGlobalVerseIndex,
   getSceneKeyForVerse,
   calculateStreak,
@@ -105,4 +106,23 @@ test('sanitizes bookmark notes within blueprint max length', () => {
   const longText = '  ' + 'a'.repeat(MAX_NOTE_LENGTH + 50) + '  ';
   const result = sanitizeBookmarkNote(longText);
   assert.equal(result.length, MAX_NOTE_LENGTH);
+});
+
+test('picks valid random verses across all 700 shlokas and avoids current verse', () => {
+  const first = getRandomVerse(undefined, undefined, () => 0);
+  assert.deepEqual(first, { chapter: 1, verse: 1 });
+
+  const last = getRandomVerse(undefined, undefined, () => 0.99999);
+  assert.deepEqual(last, { chapter: 18, verse: 78 });
+
+  // Excluding 1.1 with random=0 skips ahead to 1.2
+  const skipped = getRandomVerse(1, 1, () => 0);
+  assert.deepEqual(skipped, { chapter: 1, verse: 2 });
+
+  // Spot-check canonical boundaries across random picks
+  for (let i = 0; i < 20; i++) {
+    const pick = getRandomVerse(2, 47, () => i / 20);
+    assert.equal(isValidChapterVerse(pick.chapter, pick.verse), true);
+    assert.notDeepEqual(pick, { chapter: 2, verse: 47 });
+  }
 });

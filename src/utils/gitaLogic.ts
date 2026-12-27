@@ -178,6 +178,35 @@ export function getDailyVerse(date: Date = new Date()): { chapter: number; verse
   return DAILY_ROTATION[dayOfYear % DAILY_ROTATION.length];
 }
 
+export function getRandomVerse(
+  excludeChapter?: number,
+  excludeVerse?: number,
+  randomFn: () => number = Math.random,
+): { chapter: number; verse: number } {
+  const total = getTotalVerseCount();
+  const excludedGlobal =
+    excludeChapter && excludeVerse && isValidChapterVerse(excludeChapter, excludeVerse)
+      ? getGlobalVerseIndex(excludeChapter, excludeVerse)
+      : -1;
+
+  // Map 1..total uniformly across all 700 verses, skipping the excluded index when provided
+  const poolSize = excludedGlobal > 0 ? total - 1 : total;
+  let pick = Math.floor(Math.max(0, Math.min(0.999999999, randomFn())) * poolSize) + 1;
+  if (excludedGlobal > 0 && pick >= excludedGlobal) {
+    pick += 1;
+  }
+
+  let remaining = pick;
+  for (let i = 0; i < CHAPTER_VERSE_COUNTS.length; i++) {
+    const count = CHAPTER_VERSE_COUNTS[i];
+    if (remaining <= count) {
+      return { chapter: i + 1, verse: remaining };
+    }
+    remaining -= count;
+  }
+  return { chapter: 18, verse: CHAPTER_VERSE_COUNTS[17] };
+}
+
 /**
  * Deterministic mapping from every single chapter and verse (1..18, 1..78)
  * to its most meaningful Krishna & Arjuna narrative painting.

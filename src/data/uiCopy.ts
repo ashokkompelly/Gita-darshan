@@ -49,6 +49,8 @@ export interface UiCopy {
     copyAria: string;
     prevAria: string;
     nextAria: string;
+    randomShloka: string;
+    randomAria: string;
     loadingShloka: string;
     loadError: string;
     tryAgain: string;
@@ -150,6 +152,7 @@ export interface UiCopy {
     removedRead: string;
     markedRead: string;
     markedReadStreak: string;
+    randomVerse: string;
     removedSaved: string;
     savedVerse: string;
     noteSaved: string;
@@ -205,6 +208,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'Copy shloka text',
       prevAria: 'Previous shloka',
       nextAria: 'Next shloka',
+      randomShloka: 'Random',
+      randomAria: 'Read a random shloka from any chapter',
       loadingShloka: 'Retrieving Sanskrit shloka {ref}...',
       loadError: 'Unable to load this verse.',
       tryAgain: 'Try again',
@@ -307,6 +312,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: 'Removed {ref} from read',
       markedRead: 'Shloka {ref} marked read',
       markedReadStreak: 'Marked read · {n}-day streak',
+      randomVerse: 'Opened random shloka {ref}',
       removedSaved: 'Removed {ref} from saved',
       savedVerse: 'Saved shloka {ref}',
       noteSaved: 'Reflection note saved',
@@ -361,6 +367,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'श्लोक कॉपी करें',
       prevAria: 'पिछला श्लोक',
       nextAria: 'अगला श्लोक',
+      randomShloka: 'यादृच्छिक',
+      randomAria: 'किसी भी अध्याय से कोई भी श्लोक पढ़ें',
       loadingShloka: 'संस्कृत श्लोक {ref} लाया जा रहा है...',
       loadError: 'यह श्लोक लोड नहीं हो सका।',
       tryAgain: 'पुनः प्रयास करें',
@@ -462,6 +470,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: '{ref} को पढ़े गए से हटाया गया',
       markedRead: 'श्लोक {ref} पढ़ा हुआ चिह्नित',
       markedReadStreak: 'पढ़ा गया · {n} दिनों का क्रम',
+      randomVerse: 'यादृच्छिक श्लोक {ref} खुला',
       removedSaved: '{ref} को सहेजे गए से हटाया गया',
       savedVerse: 'श्लोक {ref} सहेजा गया',
       noteSaved: 'चिंतन नोट सहेजा गया',
@@ -516,6 +525,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'శ్లోకాన్ని కాపీ చేయండి',
       prevAria: 'మునుపటి శ్లోకం',
       nextAria: 'తదుపరి శ్లోకం',
+      randomShloka: 'యాదృచ్ఛికం',
+      randomAria: 'ఏదైనా అధ్యాయం నుండి యాదృచ్ఛిక శ్లోకాన్ని చదవండి',
       loadingShloka: 'సంస్కృత శ్లోకం {ref} లోడ్ అవుతోంది...',
       loadError: 'ఈ శ్లోకం లోడ్ కాలేదు.',
       tryAgain: 'మళ్లీ ప్రయత్నించండి',
@@ -617,6 +628,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: '{ref} చదివిన జాబితా నుండి తొలగించబడింది',
       markedRead: 'శ్లోకం {ref} చదివినట్లు గుర్తించబడింది',
       markedReadStreak: 'చదివారు · {n}-రోజుల పరంపర',
+      randomVerse: 'యాదృచ్ఛిక శ్లోకం {ref} తెరవబడింది',
       removedSaved: '{ref} సేవ్ చేసిన జాబితా నుండి తొలగించబడింది',
       savedVerse: 'శ్లోకం {ref} సేవ్ అయింది',
       noteSaved: 'చింతన నోట్ సేవ్ అయింది',
@@ -670,6 +682,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'ஸ்லோகத்தை நகலெடு',
       prevAria: 'முந்தைய ஸ்லோகம்',
       nextAria: 'அடுத்த ஸ்லோகம்',
+      randomShloka: 'தன்னிச்சை',
+      randomAria: 'எந்த அத்தியாயத்திலிருந்தும் ஓர் ஸ்லோகத்தைப் படிக்கவும்',
       loadingShloka: 'சமஸ்கிருத ஸ்லோகம் {ref} ஏற்றப்படுகிறது...',
       loadError: 'இந்த ஸ்லோகத்தை ஏற்ற முடியவில்லை.',
       tryAgain: 'மீண்டும் முயற்சிக்கவும்',
@@ -771,6 +785,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: '{ref} படித்ததிலிருந்து நீக்கப்பட்டது',
       markedRead: 'ஸ்லோகம் {ref} படித்ததாகக் குறிக்கப்பட்டது',
       markedReadStreak: 'படிக்கப்பட்டது · {n}-நாள் தொடர்ச்சி',
+      randomVerse: 'ஸ்லோகம் {ref} திறக்கப்பட்டது',
       removedSaved: '{ref} சேமிப்பிலிருந்து நீக்கப்பட்டது',
       savedVerse: 'ஸ்லோகம் {ref} சேமிக்கப்பட்டது',
       noteSaved: 'குறிப்பு சேமிக்கப்பட்டது',
@@ -824,6 +839,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'ಶ್ಲೋಕವನ್ನು ನಕಲಿಸಿ',
       prevAria: 'ಹಿಂದಿನ ಶ್ಲೋಕ',
       nextAria: 'ಮುಂದಿನ ಶ್ಲೋಕ',
+      randomShloka: 'ಯಾದೃಚ್ಛಿಕ',
+      randomAria: 'ಯಾವುದೇ ಅಧ್ಯಾಯದಿಂದ ಯಾದೃಚ್ಛಿಕ ಶ್ಲೋಕ ಓದಿ',
       loadingShloka: 'ಸಂಸ್ಕೃತ ಶ್ಲೋಕ {ref} ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
       loadError: 'ಈ ಶ್ಲೋಕವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.',
       tryAgain: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
@@ -925,6 +942,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: '{ref} ಓದಿದ ಪಟ್ಟಿಯಿಂದ ತೆಗೆಯಲಾಗಿದೆ',
       markedRead: 'ಶ್ಲೋಕ {ref} ಓದಿದ್ದಾಗಿ ಗುರುತಿಸಲಾಗಿದೆ',
       markedReadStreak: 'ಓದಲಾಗಿದೆ · {n}-ದಿನಗಳ ಸರಣಿ',
+      randomVerse: 'ಯಾದೃಚ್ಛಿಕ ಶ್ಲೋಕ {ref} ತೆರೆಯಲಾಗಿದೆ',
       removedSaved: '{ref} ಉಳಿಸಿದ ಪಟ್ಟಿಯಿಂದ ತೆಗೆಯಲಾಗಿದೆ',
       savedVerse: 'ಶ್ಲೋಕ {ref} ಉಳಿಸಲಾಗಿದೆ',
       noteSaved: 'ಚಿಂತನೆ ಟಿಪ್ಪಣಿ ಉಳಿಸಲಾಗಿದೆ',
@@ -978,6 +996,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'ശ്ലോകം പകർത്തുക',
       prevAria: 'മുമ്പത്തെ ശ്ലോകം',
       nextAria: 'അടുത്ത ശ്ലോകം',
+      randomShloka: 'ക്രമരഹിതം',
+      randomAria: 'ഏത് അധ്യായത്തിൽ നിന്നും ഒരു ശ്ലോകം വായിക്കുക',
       loadingShloka: 'സംസ്കൃത ശ്ലോകം {ref} ലോഡ് ചെയ്യുന്നു...',
       loadError: 'ഈ ശ്ലോകം ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല.',
       tryAgain: 'വീണ്ടും ശ്രമിക്കുക',
@@ -1079,6 +1099,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: '{ref} വായിച്ചതിൽ നിന്ന് നീക്കി',
       markedRead: 'ശ്ലോകം {ref} വായിച്ചതായി അടയാളപ്പെടുത്തി',
       markedReadStreak: 'വായിച്ചു · {n}-ദിവസ തുടർച്ച',
+      randomVerse: 'ശ്ലോകം {ref} തുറന്നു',
       removedSaved: '{ref} സൂക്ഷിച്ചതിൽ നിന്ന് നീക്കി',
       savedVerse: 'ശ്ലോകം {ref} സൂക്ഷിച്ചു',
       noteSaved: 'കുറിപ്പ് സൂക്ഷിച്ചു',
@@ -1132,6 +1153,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'শ্লোক কপি করুন',
       prevAria: 'আগের শ্লোক',
       nextAria: 'পরের শ্লোক',
+      randomShloka: 'এলোমেলো',
+      randomAria: 'যেকোনো অধ্যায় থেকে একটি শ্লোক পড়ুন',
       loadingShloka: 'সংস্কৃত শ্লোক {ref} আনা হচ্ছে...',
       loadError: 'এই শ্লোকটি লোড করা যায়নি।',
       tryAgain: 'আবার চেষ্টা করুন',
@@ -1233,6 +1256,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: '{ref} পড়া তালিকা থেকে সরানো হয়েছে',
       markedRead: 'শ্লোক {ref} পড়া হয়েছে চিহ্নিত',
       markedReadStreak: 'পড়া হয়েছে · {n}-দিনের ধারা',
+      randomVerse: 'শ্লোক {ref} খোলা হয়েছে',
       removedSaved: '{ref} সংরক্ষিত থেকে সরানো হয়েছে',
       savedVerse: 'শ্লোক {ref} সংরক্ষিত হয়েছে',
       noteSaved: 'নোট সংরক্ষিত হয়েছে',
@@ -1286,6 +1310,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       copyAria: 'Copiar texto del shloka',
       prevAria: 'Shloka anterior',
       nextAria: 'Siguiente shloka',
+      randomShloka: 'Aleatorio',
+      randomAria: 'Leer un shloka aleatorio de cualquier capítulo',
       loadingShloka: 'Obteniendo shloka en sánscrito {ref}...',
       loadError: 'No se pudo cargar este verso.',
       tryAgain: 'Intentar de nuevo',
@@ -1387,6 +1413,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       removedRead: '{ref} quitado de leídos',
       markedRead: 'Shloka {ref} marcado como leído',
       markedReadStreak: 'Leído · racha de {n} días',
+      randomVerse: 'Shloka aleatorio {ref} abierto',
       removedSaved: '{ref} quitado de guardados',
       savedVerse: 'Shloka {ref} guardado',
       noteSaved: 'Nota de reflexión guardada',
