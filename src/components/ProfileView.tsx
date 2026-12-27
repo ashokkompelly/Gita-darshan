@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { LogIn, LogOut, Sun, Moon, Flame, Bookmark, CheckCircle2 } from 'lucide-react';
 import { GITA_CHAPTERS } from '../data/gitaCatalog';
+import { AUDIO_VOICE_OPTIONS, isAudioVoiceId, type AudioVoiceId } from '../data/audioVoices';
 import {
   SUPPORTED_LANGUAGES,
   calculateChapterProgress,
@@ -22,10 +23,12 @@ interface ProfileViewProps {
   readVerseIds: ReadonlySet<string>;
   bookmarksCount: number;
   language: LanguageCode;
+  audioVoice: AudioVoiceId;
   darkMode: boolean;
   onSignIn: () => void;
   onSignOut: () => void;
   onChangeLanguage: (lang: LanguageCode) => void;
+  onChangeAudioVoice: (voice: AudioVoiceId) => void;
   onToggleDarkMode: () => void;
   onOpenChapterVerse: (chapter: number, verse: number) => void;
 }
@@ -39,10 +42,12 @@ export function ProfileView({
   readVerseIds,
   bookmarksCount,
   language,
+  audioVoice,
   darkMode,
   onSignIn,
   onSignOut,
   onChangeLanguage,
+  onChangeAudioVoice,
   onToggleDarkMode,
   onOpenChapterVerse,
 }: ProfileViewProps) {
@@ -53,7 +58,7 @@ export function ProfileView({
   const ringOffset = ringCircumference * (1 - totalProgress.percent / 100);
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28 lg:pb-14">
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6">
       <div className="neu-raised rounded-[26px] p-5 sm:p-6 mb-8">
         <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E]">
           {user ? copy.profile.signedInMeta : copy.profile.guestMeta}
@@ -160,6 +165,32 @@ export function ProfileView({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-audio-voice-select"
+                className="block text-sm font-medium text-[#162238] dark:text-[#FAF2DF] mb-2"
+              >
+                {copy.profile.audioVoice}
+              </label>
+              <select
+                id="profile-audio-voice-select"
+                value={audioVoice}
+                onChange={(event) => {
+                  if (isAudioVoiceId(event.target.value)) onChangeAudioVoice(event.target.value);
+                }}
+                className="neu-input w-full min-h-[46px] rounded-2xl px-4 text-sm text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
+              >
+                {AUDIO_VOICE_OPTIONS.map((voice) => (
+                  <option key={voice.id} value={voice.id} className="bg-[#E6ECF5] dark:bg-[#0B0A07]">
+                    {voice.id} · {voice.quality}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-2 text-xs leading-relaxed text-[#4A5A75] dark:text-[#B9A67E]">
+                {copy.profile.audioVoiceHint}
+              </p>
             </div>
 
             <div className="pt-4 border-t border-[#162238]/10 dark:border-[#E5B85B]/16 flex items-center justify-between gap-4">

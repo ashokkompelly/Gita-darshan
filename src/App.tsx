@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { BookOpen, Bookmark, Flame, Sun, User as UserIcon } from 'lucide-react';
+import { BookOpen, Bookmark, Flame, Flower2, Sun, User as UserIcon } from 'lucide-react';
 import {
   auth,
   signInWithGoogle,
@@ -34,17 +34,20 @@ import { LaunchLoginView } from './components/LaunchLoginView';
 import { SplashScreen } from './components/SplashScreen';
 import { VerseReaderView } from './components/VerseReaderView';
 import { ChaptersView } from './components/ChaptersView';
+import { ChantingView } from './components/ChantingView';
 import { BookmarksView, type SavedBookmarkItem } from './components/BookmarksView';
 import { ProfileView } from './components/ProfileView';
+import { DEFAULT_AUDIO_VOICE, isAudioVoiceId, type AudioVoiceId } from './data/audioVoices';
 import { formatTemplate, getUiCopy } from './data/i18n';
 import { getGoogleSignInErrorMessage } from './utils/authErrors';
 
-type TabId = 'today' | 'chapters' | 'saved' | 'profile';
+type TabId = 'today' | 'chapters' | 'chanting' | 'saved' | 'profile';
 
 const LOCAL_STORAGE_KEY = 'gita_darshan_state_v1';
 
 interface LocalStateSnapshot {
   language: LanguageCode;
+  audioVoice: AudioVoiceId;
   darkMode: boolean;
   readIds: string[];
   bookmarks: SavedBookmarkItem[];
@@ -59,6 +62,7 @@ function loadLocalState(): LocalStateSnapshot {
     if (!raw) {
       return {
         language: 'en',
+        audioVoice: DEFAULT_AUDIO_VOICE,
         darkMode: false,
         readIds: [],
         bookmarks: [],
@@ -73,6 +77,7 @@ function loadLocalState(): LocalStateSnapshot {
         typeof parsed.language === 'string' && isValidLanguageCode(parsed.language)
           ? parsed.language
           : 'en',
+      audioVoice: isAudioVoiceId(parsed.audioVoice) ? parsed.audioVoice : DEFAULT_AUDIO_VOICE,
       darkMode: typeof parsed.darkMode === 'boolean' ? parsed.darkMode : false,
       readIds: Array.isArray(parsed.readIds) ? parsed.readIds.filter((s) => typeof s === 'string') : [],
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
@@ -83,6 +88,7 @@ function loadLocalState(): LocalStateSnapshot {
   } catch {
     return {
       language: 'en',
+      audioVoice: DEFAULT_AUDIO_VOICE,
       darkMode: false,
       readIds: [],
       bookmarks: [],
@@ -103,6 +109,8 @@ export default function App() {
   const [chapter, setChapter] = useState<number>(dailyVerse.chapter);
   const [verse, setVerse] = useState<number>(dailyVerse.verse);
   const [language, setLanguage] = useState<LanguageCode>(initialLocal.language);
+  const [audioVoice, setAudioVoice] = useState<AudioVoiceId>(initialLocal.audioVoice);
+  const audioVoiceRef = useRef(initialLocal.audioVoice);
   const [darkMode, setDarkMode] = useState<boolean>(initialLocal.darkMode);
 
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set(initialLocal.readIds));
@@ -155,6 +163,7 @@ export default function App() {
     try {
       const payload: LocalStateSnapshot = {
         language,
+        audioVoice,
         darkMode,
         readIds: Array.from(readIds),
         bookmarks,
@@ -166,7 +175,7 @@ export default function App() {
     } catch {
       // Ignore storage quota errors
     }
-  }, [firebaseUser, language, darkMode, readIds, bookmarks, currentStreak, longestStreak, lastReadDate]);
+  }, [firebaseUser, language, audioVoice, darkMode, readIds, bookmarks, currentStreak, longestStreak, lastReadDate]);
 
   // Subscribe to Firebase Auth readiness and hydrate owner-only Firestore data
   useEffect(() => {
@@ -181,12 +190,16 @@ export default function App() {
       try {
         const profile = await ensureUserProfile(user, {
           preferredLanguage: language,
+          audioVoice: audioVoiceRef.current,
           darkMode,
           chapter: dailyVerse.chapter,
           verse: dailyVerse.verse,
         });
         setUserProfile(profile);
         setLanguage(profile.preferredLanguage);
+        const profileAudioVoice = isAudioVoiceId(profile.audioVoice) ? profile.audioVoice : DEFAULT_AUDIO_VOICE;
+        audioVoiceRef.current = profileAudioVoice;
+        setAudioVoice(profileAudioVoice);
         setDarkMode(profile.darkMode);
         setCurrentStreak(profile.currentStreak);
         setLongestStreak(profile.longestStreak);
@@ -243,6 +256,8 @@ export default function App() {
     try {
       await signOutUser();
       const guest = loadLocalState();
+      audioVoiceRef.current = guest.audioVoice;
+      setAudioVoice(guest.audioVoice);
       setReadIds(new Set(guest.readIds));
       setBookmarks(guest.bookmarks);
       setCurrentStreak(guest.currentStreak);
@@ -266,6 +281,20 @@ export default function App() {
         setUserProfile((p) => (p ? { ...p, preferredLanguage: nextLang } : p));
       } catch (err) {
         console.error('Language preference sync failed:', err);
+      }
+    }
+  };
+
+  const handleChangeAudioVoice = async (nextVoice: AudioVoiceId) => {
+    audioVoiceRef.current = nextVoice;
+    setAudioVoice(nextVoice);
+    if (firebaseUser) {
+      try {
+        await updateUserPreferences(firebaseUser.uid, { audioVoice: nextVoice });
+        setUserProfile((profile) => (profile ? { ...profile, audioVoice: nextVoice } : profile));
+      } catch (err) {
+        console.error('Audio voice preference sync failed:', err);
+        showToast(copy.toasts.audioVoiceSyncFailed);
       }
     }
   };
@@ -397,6 +426,7 @@ export default function App() {
   const navItems: ReadonlyArray<{ id: TabId; label: string; icon: typeof Sun }> = [
     { id: 'today', label: copy.nav.today, icon: Sun },
     { id: 'chapters', label: copy.nav.chapters, icon: BookOpen },
+    { id: 'chanting', label: copy.nav.chanting, icon: Flower2 },
     { id: 'saved', label: copy.nav.saved, icon: Bookmark },
     { id: 'profile', label: copy.nav.profile, icon: UserIcon },
   ];
@@ -433,9 +463,9 @@ export default function App() {
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               className="relative z-10 min-h-screen flex flex-col"
             >
-              {/* Desktop Sculpted Neumorphic Top Bar (3-zone contract) + Compact Mobile Header (56px) */}
+              {/* Brand, language, and account actions; primary navigation stays at the bottom. */}
               <header className="sticky top-0 z-30 h-14 lg:h-16 neu-bar">
-                <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
+                <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-8">
                   {/* Zone 1: Single text element wordmark */}
                   <button
                     type="button"
@@ -445,42 +475,14 @@ export default function App() {
                     {copy.brandName}
                   </button>
 
-                  {/* Zone 2: 4 single-line text nav links with sliding underline (Desktop only) */}
-                  <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-7">
-                    {navItems.map((item) => {
-                      const isActive = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => navigateToTab(item.id)}
-                          className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            isActive
-                              ? 'text-[#1A4B78] dark:text-[#E5B85B]'
-                              : 'text-[#4A5A75] dark:text-[#B9A67E] hover:text-[#162238] dark:hover:text-[#FAF2DF]'
-                          }`}
-                        >
-                          {item.label}
-                          {isActive && (
-                            <motion.span
-                              layoutId="desktop-nav-underline"
-                              transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                              className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#1A4B78] dark:bg-[#E5B85B]"
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </nav>
-
-                  {/* Zone 3: 1 primary action (Desktop: Sign In / Profile; Mobile: Compact language selector) */}
+                  {/* Language selection on every screen size and an optional desktop account action. */}
                   <div className="flex items-center gap-3 shrink-0">
-                    <div className="lg:hidden">
-                      <label htmlFor="mobile-language-select" className="sr-only">
+                    <div>
+                      <label htmlFor="app-language-select" className="sr-only">
                         Language
                       </label>
                       <select
-                        id="mobile-language-select"
+                        id="app-language-select"
                         value={language}
                         onChange={(e) => void handleChangeLanguage(e.target.value as LanguageCode)}
                         className="neu-input min-h-[36px] rounded-xl px-2.5 text-xs font-medium text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
@@ -521,7 +523,7 @@ export default function App() {
               </header>
 
               {/* Main Content with smooth view transitions */}
-              <main className="relative z-10 flex-1 w-full">
+              <main className="app-content relative z-10 flex-1 w-full">
                 {authError && activeTab !== 'profile' && (
                   <div role="alert" className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
                     <p className="neu-inset-sm rounded-2xl px-4 py-3 text-sm text-[#9B2C2C] dark:text-[#F4A7A7]">
@@ -543,6 +545,7 @@ export default function App() {
                         chapter={chapter}
                         verse={verse}
                         language={language}
+                        audioVoice={audioVoice}
                         isDailyVerse={isDailyVerse}
                         isRead={isRead}
                         isBookmarked={isBookmarked}
@@ -580,6 +583,8 @@ export default function App() {
                       />
                     )}
 
+                    {activeTab === 'chanting' && <ChantingView language={language} audioVoice={audioVoice} />}
+
                     {activeTab === 'saved' && (
                       <BookmarksView
                         bookmarks={bookmarks}
@@ -610,10 +615,12 @@ export default function App() {
                         readVerseIds={readIds}
                         bookmarksCount={bookmarks.length}
                         language={language}
+                        audioVoice={audioVoice}
                         darkMode={darkMode}
                         onSignIn={() => void handleSignIn()}
                         onSignOut={() => void handleSignOut()}
                         onChangeLanguage={(lang) => void handleChangeLanguage(lang)}
+                        onChangeAudioVoice={(voice) => void handleChangeAudioVoice(voice)}
                         onToggleDarkMode={() => void handleToggleDarkMode()}
                         onOpenChapterVerse={handleSelectVerse}
                       />
@@ -622,10 +629,10 @@ export default function App() {
                 </AnimatePresence>
               </main>
 
-              {/* Mobile Floating Neumorphic Dock (56px height + 8px bottom offset + 56px header = 120px / 844px = 14.2% <= 15% cap) */}
+              {/* Shared bottom navigation for mobile, tablets, and desktop. */}
               <nav
-                aria-label="Mobile navigation"
-                className="lg:hidden fixed bottom-2 inset-x-3 z-40 h-[56px] px-1.5 rounded-2xl neu-dock grid grid-cols-4 items-center"
+                aria-label="Primary navigation"
+                className="app-bottom-nav fixed left-1/2 -translate-x-1/2 z-40 h-16 px-1.5 rounded-2xl neu-dock grid grid-cols-5 items-center"
               >
                 {navItems.map((item) => {
                   const Icon = item.icon;
@@ -635,8 +642,9 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => navigateToTab(item.id)}
+                      aria-label={item.label}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`relative min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                      className={`relative min-w-0 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                         isActive
                           ? 'text-[#1A4B78] dark:text-[#E5B85B]'
                           : 'text-[#4A5A75] dark:text-[#B9A67E]'
@@ -650,7 +658,7 @@ export default function App() {
                         />
                       )}
                       <Icon className="relative z-10 w-[19px] h-[19px]" strokeWidth={isActive ? 2.2 : 1.75} aria-hidden="true" />
-                      <span className="relative z-10 text-[10px] font-medium leading-none">{item.label}</span>
+                      <span className="relative z-10 max-w-full truncate px-0.5 text-[9px] min-[360px]:text-[10px] sm:text-xs font-medium leading-tight">{item.label}</span>
                     </button>
                   );
                 })}
@@ -670,7 +678,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.2 }}
-              className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl neu-raised text-[#162238] dark:text-[#FAF2DF] text-xs font-medium whitespace-nowrap"
+              className="app-toast fixed left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl neu-raised text-[#162238] dark:text-[#FAF2DF] text-xs font-medium whitespace-nowrap"
             >
               {toastMsg}
             </motion.div>

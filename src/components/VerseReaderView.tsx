@@ -14,6 +14,7 @@ import {
   Shuffle,
 } from 'lucide-react';
 import { GITA_CHAPTERS } from '../data/gitaCatalog';
+import type { AudioVoiceId } from '../data/audioVoices';
 import { FEATURED_VERSES, type SlokaContent, type WordMeaning } from '../data/featuredVerses';
 import {
   SUPPORTED_LANGUAGES,
@@ -36,6 +37,7 @@ interface VerseReaderViewProps {
   chapter: number;
   verse: number;
   language: LanguageCode;
+  audioVoice: AudioVoiceId;
   isDailyVerse: boolean;
   isRead: boolean;
   isBookmarked: boolean;
@@ -102,6 +104,7 @@ export function VerseReaderView({
   chapter,
   verse,
   language,
+  audioVoice,
   isDailyVerse,
   isRead,
   isBookmarked,
@@ -155,6 +158,7 @@ export function VerseReaderView({
     chapter,
     verse,
     language,
+    audioVoice,
     sanskritText: resolved?.sanskrit || '',
     meaningText: resolved?.meaning || '',
   });
@@ -287,7 +291,7 @@ export function VerseReaderView({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28 lg:pb-14">
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6">
       {/* Interactive Homepage Hero Strip: Sculpted Title + Live Progress & Streak Well */}
       <div className="neu-raised rounded-[26px] p-5 sm:p-6 mb-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="min-w-0">

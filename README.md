@@ -15,7 +15,7 @@ Open http://localhost:3000. On Windows, `npm.cmd` works even when PowerShell blo
 
 Copy `.env.example` to `.env.local` if it does not already exist. The server loads `.env.local` first, then `.env`, without overriding environment variables supplied by your shell. Restart after changing settings.
 
-- `GEMINI_API_KEY`: your Google AI Studio API key, used only by the server. Leave blank to use guest mode and bundled featured verses; uncached AI translations require a key. Audio falls back to device speech when unavailable.
+- `GEMINI_API_KEY`: your Google AI Studio API key, used only by the server. Leave blank to use guest mode and bundled featured verses; uncached AI translations and app-generated audio require a key. Choose an app-generated voice in Profile; signed-in users sync that choice across devices, while guests keep it on this device. If generation is unavailable, the app reports an error rather than switching to a device voice.
 - `GEMINI_TEXT_MODEL` and `GEMINI_TTS_MODEL`: default to the model IDs from the exported app. Availability depends on your Gemini account; change these if the API reports an unavailable model.
 - `PORT`: defaults to `3000`.
 - `HOST`: defaults to `127.0.0.1`. Set to `0.0.0.0` for access from your phone on the same Wi-Fi, then open `http://<your-PC-LAN-IP>:3000`. Windows Firewall may need to allow Node on your private network. Some browser capabilities require HTTPS on a phone.

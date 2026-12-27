@@ -66,7 +66,7 @@ export function BookmarksView({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28 lg:pb-14">
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6">
       <div className="neu-raised rounded-[26px] p-5 sm:p-6 mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">

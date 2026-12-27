@@ -305,6 +305,20 @@
   .splash-loading-track > span { animation: none; width: 100%; }
 }
 
+.app-bottom-nav {
+  width: calc(100% - 1.5rem);
+  max-width: 36rem;
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.app-content {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+.app-toast {
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
 /* Sculpted Neumorphic Surface Utilities */
 .neu-raised {
   background: var(--neu-surface);

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "node -e \"require('node:fs').rmSync('dist', {recursive:true, force:true})\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/gitaLogic.test.ts src/utils/authErrors.test.ts"
+    "test": "tsx --test src/utils/gitaLogic.test.ts src/utils/authErrors.test.ts src/utils/speechText.test.ts src/data/audioVoices.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
