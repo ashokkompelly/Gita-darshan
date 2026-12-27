@@ -209,7 +209,16 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
     const verse = Number(req.body?.verse);
     const rawLang = String(req.body?.language ?? 'en');
     const mode = req.body?.mode === 'sanskrit' ? 'sanskrit' : 'meaning';
-    const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1800) : '';
+    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1800) : '';
+    // Strip trailing Devanagari/Arabic verse numerals and double dandas so TTS chants cleanly
+    const text =
+      mode === 'sanskrit'
+        ? rawText
+            .replace(/[॥।]\s*[०-९\d]+\s*[॥।]/g, '')
+            .replace(/[॥।]+/g, '। ')
+            .replace(/\s+/g, ' ')
+            .trim()
+        : rawText.replace(/\s+/g, ' ').trim();
 
     if (!isValidChapterVerse(chapter, verse)) {
       res.status(400).json({ error: 'Invalid chapter or verse number.' });
@@ -224,7 +233,7 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
       return;
     }
 
-    const cacheKey = `${chapter}_${verse}_${mode}_${rawLang}_${text.slice(0, 48)}`;
+    const cacheKey = `${chapter}_${verse}_${mode}_${rawLang}_${text.length}_${text.slice(0, 32)}_${text.slice(-24)}`;
     const cached = audioCache.get(cacheKey);
     if (cached) {
       res.json(cached);
@@ -290,6 +299,9 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
   } catch (err) {
     console.error('Audio API error:', err);
     const { status, message } = extractErrorDetails(err);
+    if (status === 429) {
+      res.setHeader('Retry-After', '15');
+    }
     res.status(status).json({ error: message });
   }
 });
