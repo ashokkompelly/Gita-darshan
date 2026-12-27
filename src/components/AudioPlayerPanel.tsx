@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Play, Pause, Square, Volume2, Loader2, RotateCcw } from 'lucide-react';
+import { Play, Pause, Square, Loader2, RotateCcw } from 'lucide-react';
 import { getLanguageMeta, type LanguageCode } from '../utils/gitaLogic';
 import { formatTemplate, getUiCopy } from '../data/i18n';
 
-interface AudioPlayerPanelProps {
-  chapter: number;
-  verse: number;
+interface SharedAudioProps {
   language: LanguageCode;
   sanskritText: string;
   meaningText: string;
 }
 
-type AudioMode = 'sanskrit' | 'meaning' | 'both';
+type AudioPlayerPanelProps = SharedAudioProps & (
+  | { chapter: number; verse: number; chantId?: never }
+  | { chantId: string; chapter?: never; verse?: never }
+);
+
 type AudioPhase = 'sanskrit' | 'meaning';
 
 interface CachedAudioClip {
@@ -25,11 +26,6 @@ type FetchClipResult =
   | { kind: 'fallback'; reason: string; retryAfterSeconds: number };
 
 const SPEEDS = [0.85, 1, 1.15] as const;
-const WAVE_BARS = [
-  0.34, 0.58, 0.42, 0.86, 0.62, 0.94, 0.48, 0.76,
-  0.36, 0.88, 0.55, 1.0, 0.68, 0.82, 0.44, 0.92,
-  0.58, 0.74, 0.38, 0.84, 0.6, 0.78, 0.46, 0.66,
-];
 
 function cleanTextForSpeech(text: string, phase: AudioPhase): string {
   const flat = text.replace(/\n+/g, ' ');
@@ -66,14 +62,15 @@ function pickBestVoice(locale: string): SpeechSynthesisVoice | null {
   );
 }
 
-export function AudioPlayerPanel({
+export function useVerseAudio({
   chapter,
   verse,
+  chantId,
   language,
   sanskritText,
   meaningText,
 }: AudioPlayerPanelProps) {
-  const [mode, setMode] = useState<AudioMode>('both');
+  const [selectedPhase, setSelectedPhase] = useState<AudioPhase | null>(null);
   const [speed, setSpeed] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -95,6 +92,7 @@ export function AudioPlayerPanel({
 
   const blobAudioRef = useRef<HTMLAudioElement | null>(null);
   const blobUrlRef = useRef<string | null>(null);
+  const resolveBlobRef = useRef<((finished: boolean) => void) | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sequenceRef = useRef<number>(0);
   const clipCacheRef = useRef<Map<string, CachedAudioClip>>(new Map());
@@ -106,6 +104,14 @@ export function AudioPlayerPanel({
   const displayLang = langMeta.nativeName;
 
   useEffect(() => {
+    // Preserve the position already played at the previous speed.
+    if (sourceRef.current && audioCtxRef.current && activeBufferRef.current) {
+      pauseOffsetRef.current = Math.min(
+        activeBufferRef.current.duration,
+        pauseOffsetRef.current + (audioCtxRef.current.currentTime - playStartCtxTimeRef.current) * speedRef.current,
+      );
+      playStartCtxTimeRef.current = audioCtxRef.current.currentTime;
+    }
     speedRef.current = speed;
     if (sourceRef.current) {
       try {
@@ -138,6 +144,11 @@ export function AudioPlayerPanel({
     if (blobUrlRef.current) {
       URL.revokeObjectURL(blobUrlRef.current);
       blobUrlRef.current = null;
+    }
+    if (resolveBlobRef.current) {
+      const resolve = resolveBlobRef.current;
+      resolveBlobRef.current = null;
+      resolve(false);
     }
   };
 
@@ -187,6 +198,7 @@ export function AudioPlayerPanel({
   useEffect(() => {
     stopAll();
     setErrorMsg(null);
+    setSelectedPhase(null);
     return () => {
       stopAll();
       if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
@@ -195,7 +207,7 @@ export function AudioPlayerPanel({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter, verse, language]);
+  }, [chapter, verse, chantId, language]);
 
   // Synchronously unlock AudioContext inside user gesture so iOS Safari & Chrome allow post-fetch playback
   const unlockAudioContext = (): AudioContext | null => {
@@ -222,15 +234,13 @@ export function AudioPlayerPanel({
     }
   };
 
-  const getAvailablePhases = (): AudioPhase[] => {
+  const getAvailablePhases = (mode: AudioPhase): AudioPhase[] => {
     const hasSanskrit = cleanTextForSpeech(sanskritText, 'sanskrit').length > 0;
     const hasMeaning = cleanTextForSpeech(meaningText, 'meaning').length > 0;
     if (mode === 'sanskrit') return hasSanskrit ? ['sanskrit'] : [];
+    if (chantId !== undefined) return [];
     if (mode === 'meaning') return hasMeaning ? ['meaning'] : [];
-    const list: AudioPhase[] = [];
-    if (hasSanskrit) list.push('sanskrit');
-    if (hasMeaning) list.push('meaning');
-    return list;
+    return [];
   };
 
   const fetchAudioClip = async (
@@ -253,10 +263,11 @@ export function AudioPlayerPanel({
     }
 
     // Share Sanskrit clip cache across all selected meaning languages
+    const scope = chantId === undefined ? `${chapter}_${verse}` : `chant_${chantId}`;
     const key =
       phase === 'sanskrit'
-        ? `sanskrit_${chapter}_${verse}_${text.length}_${text.slice(0, 24)}`
-        : `meaning_${chapter}_${verse}_${language}_${text.length}_${text.slice(0, 24)}`;
+        ? `sanskrit_${scope}_${text.length}_${text.slice(0, 24)}`
+        : `meaning_${scope}_${language}_${text.length}_${text.slice(0, 24)}`;
     const existing = clipCacheRef.current.get(key);
     if (existing) return { kind: 'audio', clip: existing };
 
@@ -278,17 +289,13 @@ export function AudioPlayerPanel({
     signal.addEventListener('abort', onParentAbort, { once: true });
 
     try {
-      const response = await fetch('/api/gita/audio', {
+      const response = await fetch(chantId === undefined ? '/api/gita/audio' : '/api/chants/audio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: timeoutController.signal,
-        body: JSON.stringify({
-          chapter,
-          verse,
-          language,
-          mode: phase,
-          text,
-        }),
+        body: JSON.stringify(chantId === undefined
+          ? { chapter, verse, language, mode: phase, text }
+          : { chantId, language, mode: 'sanskrit' }),
       });
 
       const data = (await response.json().catch(() => ({}))) as {
@@ -420,6 +427,7 @@ export function AudioPlayerPanel({
         return;
       }
       cleanupBlobAudio();
+      resolveBlobRef.current = resolve;
       const blob = new Blob([clip.buffer.slice(0)], { type: clip.mimeType });
       const url = URL.createObjectURL(blob);
       blobUrlRef.current = url;
@@ -437,15 +445,20 @@ export function AudioPlayerPanel({
         setProgress(Math.min(100, Math.round((audio.currentTime / audio.duration) * 100)));
       };
       audio.onended = () => {
+        resolveBlobRef.current = null;
         cleanupBlobAudio();
         if (sequenceRef.current === seqId) setProgress(100);
         resolve(sequenceRef.current === seqId);
       };
       audio.onerror = () => {
+        if (sequenceRef.current !== seqId) return;
+        resolveBlobRef.current = null;
         cleanupBlobAudio();
         reject(new Error('Browser could not decode this audio clip.'));
       };
       audio.play().catch((err) => {
+        if (sequenceRef.current !== seqId) return;
+        resolveBlobRef.current = null;
         cleanupBlobAudio();
         reject(err instanceof Error ? err : new Error('Playback was blocked by browser.'));
       });
@@ -609,9 +622,10 @@ export function AudioPlayerPanel({
     }
   };
 
-  const handlePlay = async () => {
+  const handlePlay = async (mode: AudioPhase, restart = false) => {
+    setSelectedPhase(mode);
     // 1. Pause if currently playing
-    if (isPlaying) {
+    if (!restart && activePhase === mode && isPlaying) {
       if (usingDeviceVoice && 'speechSynthesis' in window) {
         window.speechSynthesis.pause();
         setIsPlaying(false);
@@ -639,7 +653,7 @@ export function AudioPlayerPanel({
     }
 
     // 2. Resume if paused
-    if (isPaused) {
+    if (!restart && activePhase === mode && isPaused) {
       const ctx = unlockAudioContext();
       if (usingDeviceVoice && 'speechSynthesis' in window) {
         window.speechSynthesis.resume();
@@ -674,7 +688,7 @@ export function AudioPlayerPanel({
 
     // 3. Fresh play: unlock AudioContext synchronously BEFORE any await!
     const ctx = unlockAudioContext();
-    const phases = getAvailablePhases();
+    const phases = getAvailablePhases(mode);
     if (!phases.length) {
       setErrorMsg(copy.textLoadingError);
       return;
@@ -690,8 +704,9 @@ export function AudioPlayerPanel({
     await runPhasesSequence(phases, seqId, ctx, controller);
   };
 
-  const handleDeviceVoiceFallback = () => {
-    const phases = getAvailablePhases();
+  const handleDeviceVoiceFallback = (mode: AudioPhase) => {
+    setSelectedPhase(mode);
+    const phases = getAvailablePhases(mode);
     if (!phases.length) {
       setErrorMsg(copy.textLoadingError);
       return;
@@ -707,230 +722,130 @@ export function AudioPlayerPanel({
     setSpeed(nextSpeed);
   };
 
-  const textNotReady = getAvailablePhases().length === 0;
-  const ringRadius = 26;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progress / 100);
+  return {
+    activePhase,
+    selectedPhase,
+    speed,
+    isLoading,
+    isPlaying,
+    isPaused,
+    progress,
+    usingDeviceVoice,
+    errorMsg,
+    statusNotice,
+    copy,
+    displayLang,
+    isReady: (phase: AudioPhase) => getAvailablePhases(phase).length > 0,
+    toggle: (phase: AudioPhase) => handlePlay(phase),
+    restart: (phase: AudioPhase) => handlePlay(phase, true),
+    useDeviceVoice: handleDeviceVoiceFallback,
+    cycleSpeed: handleSpeedCycle,
+    stop: stopAll,
+  };
+}
+
+interface InlineAudioPlayerProps {
+  player: ReturnType<typeof useVerseAudio>;
+  mode: AudioPhase;
+}
+
+export function AudioPlayerPanel({ player, mode }: InlineAudioPlayerProps) {
+  const { copy, displayLang } = player;
+  const isCurrent = player.activePhase === mode;
+  const isLoading = isCurrent && player.isLoading;
+  const isPlaying = isCurrent && player.isPlaying;
+  const isPaused = isCurrent && player.isPaused;
+  const isActive = isLoading || isPlaying || isPaused;
+  const showFeedback = player.selectedPhase === mode;
+  const target = mode === 'sanskrit' ? copy.sanskrit : copy.meaning;
+  const action = isPlaying ? copy.pauseAria : isPaused ? copy.resumeAria : copy.playAria;
+  const status = isLoading
+    ? formatTemplate(copy.preparing, { target: mode === 'sanskrit' ? copy.sanskritLabel : displayLang })
+    : isPaused
+      ? formatTemplate(copy.paused, { target: mode === 'sanskrit' ? copy.sanskritLabel : displayLang })
+      : `${player.usingDeviceVoice ? copy.deviceVoicePrefix : ''}${
+          mode === 'sanskrit' ? copy.chantingSanskrit : formatTemplate(copy.readingLang, { lang: displayLang })
+        }`;
 
   return (
-    <section
-      aria-label={formatTemplate(copy.listen, { lang: displayLang })}
-      className="neu-raised rounded-[26px] p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2 text-sm font-medium text-[#162238] dark:text-[#FAF2DF]">
-          <Volume2 className="w-4 h-4 text-[#1A4B78] dark:text-[#E5B85B]" aria-hidden="true" />
-          <span>{formatTemplate(copy.listen, { lang: displayLang })}</span>
-        </div>
-
-        {/* Recessed Neumorphic Segmented Control */}
-        <div
-          role="group"
-          aria-label={formatTemplate(copy.listen, { lang: displayLang })}
-          className="neu-inset-sm relative grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center p-1.5 rounded-2xl gap-1"
-        >
-          {(
-            [
-              { id: 'both', label: copy.both },
-              { id: 'sanskrit', label: copy.sanskrit },
-              { id: 'meaning', label: copy.meaning },
-            ] as const
-          ).map((opt) => {
-            const active = mode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  stopAll();
-                  setErrorMsg(null);
-                  setMode(opt.id);
-                }}
-                aria-pressed={active}
-                className={`relative z-10 min-h-[34px] px-3 py-1 text-xs font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'text-[#1A4B78] dark:text-[#0E0B06]'
-                    : 'text-[#4A5A75] dark:text-[#B9A67E] hover:text-[#162238] dark:hover:text-[#FAF2DF]'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="audio-mode-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 -z-10 rounded-xl neu-seg-active"
-                  />
-                )}
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-4">
-        {/* Tactile circular Play dial with sculpted outer well & SVG progress arc */}
-        <div className="relative w-16 h-16 rounded-full neu-inset-sm flex items-center justify-center shrink-0">
-          <svg
-            width="60"
-            height="60"
-            viewBox="0 0 60 60"
-            aria-hidden="true"
-            className="absolute inset-0.5 -rotate-90 pointer-events-none"
-          >
-            <circle
-              cx="30"
-              cy="30"
-              r={ringRadius}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              className="text-[#1A4B78]/12 dark:text-[#E5B85B]/14"
-            />
-            <circle
-              cx="30"
-              cy="30"
-              r={ringRadius}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeDasharray={ringCircumference}
-              strokeDashoffset={ringOffset}
-              className="text-[#1A4B78] dark:text-[#E5B85B] transition-all duration-150"
-            />
-          </svg>
-
-          <button
-            type="button"
-            onClick={() => void handlePlay()}
-            disabled={isLoading || textNotReady}
-            aria-label={isPlaying ? copy.pauseAria : isPaused ? copy.resumeAria : copy.playAria}
-            aria-pressed={isPlaying}
-            className={`relative z-10 w-11 h-11 rounded-full flex items-center justify-center disabled:opacity-55 cursor-pointer ${
-              isPlaying ? 'neu-inset text-[#1A4B78] dark:text-[#E5B85B]' : 'neu-btn-accent'
-            }`}
-          >
-            {isLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-            ) : isPlaying ? (
-              <Pause className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-
-        {/* Recessed Acoustic Waveform Chamber */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2 text-xs text-[#4A5A75] dark:text-[#B9A67E] mb-2">
-            <span className="truncate">
-              {textNotReady
-                ? copy.loadingText
-                : isLoading
-                  ? formatTemplate(copy.preparing, {
-                      target: activePhase === 'sanskrit' ? copy.sanskritLabel : displayLang,
-                    })
-                  : isPlaying
-                    ? `${usingDeviceVoice ? copy.deviceVoicePrefix : ''}${
-                        activePhase === 'sanskrit'
-                          ? copy.chantingSanskrit
-                          : formatTemplate(copy.readingLang, { lang: displayLang })
-                      }`
-                    : isPaused
-                      ? formatTemplate(copy.paused, {
-                          target: activePhase === 'sanskrit' ? copy.sanskritLabel : displayLang,
-                        })
-                      : mode === 'both'
-                        ? copy.bothReady
-                        : mode === 'sanskrit'
-                          ? copy.sanskritReady
-                          : formatTemplate(copy.meaningReady, { lang: displayLang })}
-            </span>
-            <span className="tabular-nums font-medium shrink-0">{progress}%</span>
-          </div>
-
-          <div className="neu-inset-sm rounded-xl px-3 py-2 flex items-center justify-between gap-[3px] h-9" aria-hidden="true">
-            {WAVE_BARS.map((peak, i) => (
-              <span
-                key={i}
-                style={{
-                  height: `${Math.round(peak * 100)}%`,
-                  animationDelay: `${i * 0.055}s`,
-                  animationPlayState: isPlaying ? 'running' : 'paused',
-                }}
-                className={`w-[3px] rounded-full transition-opacity duration-200 ${
-                  isPlaying
-                    ? 'waveform-bar bg-[#1A4B78] dark:bg-[#E5B85B]'
-                    : 'opacity-40 bg-[#1A4B78]/65 dark:bg-[#E5B85B]/60'
-                }`}
-              />
-            ))}
-          </div>
-        </div>
-
+    <div className="min-w-0 max-w-full" role="group" aria-label={`${copy.playAria}: ${target}`}>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
-          onClick={handleSpeedCycle}
-          aria-label={`Change playback speed, currently ${speed}x`}
-          className="neu-btn min-h-[44px] px-3 rounded-2xl text-xs font-semibold tabular-nums text-[#162238] dark:text-[#FAF2DF] shrink-0 cursor-pointer"
+          onClick={() => void player.toggle(mode)}
+          disabled={isLoading || !player.isReady(mode)}
+          aria-label={`${action}: ${target}`}
+          aria-pressed={isPlaying || isPaused}
+          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl px-4 text-xs font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A4B78] dark:focus-visible:outline-[#E5B85B] ${
+            isPlaying || isPaused ? 'neu-inset text-[#1A4B78] dark:text-[#E5B85B]' : 'neu-btn-accent'
+          }`}
         >
-          {speed}×
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : isPlaying ? (
+            <Pause className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Play className="h-4 w-4" aria-hidden="true" />
+          )}
+          <span>{action}</span>
         </button>
-
-        {(isPlaying || isPaused || isLoading) && (
-          <button
-            type="button"
-            onClick={stopAll}
-            aria-label={copy.stopAria}
-            className="neu-btn min-h-[44px] min-w-[44px] rounded-2xl text-[#4A5A75] dark:text-[#B9A67E] hover:text-[#162238] dark:hover:text-[#FAF2DF] flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            <Square className="w-4 h-4" aria-hidden="true" />
-          </button>
+        {isActive && (
+          <>
+            <button
+              type="button"
+              onClick={player.cycleSpeed}
+              aria-label={`Change playback speed, currently ${player.speed}x`}
+              className="neu-btn min-h-[44px] rounded-2xl px-3 text-xs font-semibold tabular-nums text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
+            >
+              {player.speed}&times;
+            </button>
+            <button
+              type="button"
+              onClick={player.stop}
+              aria-label={`${copy.stopAria}: ${target}`}
+              className="neu-btn flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl text-[#4A5A75] dark:text-[#B9A67E] cursor-pointer"
+            >
+              <Square className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </>
         )}
       </div>
-
-      {statusNotice && !errorMsg && (
-        <div className="mt-3.5 neu-inset-sm rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5A75] dark:text-[#B9A67E]">
-          <span>{statusNotice}</span>
-          <button
-            type="button"
-            onClick={() => {
-              stopAll();
-              void handlePlay();
-            }}
-            className="inline-flex items-center gap-1 text-[#1A4B78] dark:text-[#E5B85B] font-medium hover:underline cursor-pointer"
+      {isActive && (
+        <div className="mt-3 space-y-2">
+          <p role="status" className="text-xs leading-relaxed text-[#4A5A75] dark:text-[#B9A67E]">{status}</p>
+          <div
+            role="progressbar"
+            aria-label={`${copy.playAria}: ${target}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={player.progress}
+            className="neu-inset-sm h-1.5 overflow-hidden rounded-full"
           >
-            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+            <div style={{ width: `${player.progress}%` }} className="h-full rounded-full bg-[#1A4B78] dark:bg-[#E5B85B] transition-[width] duration-150" />
+          </div>
+        </div>
+      )}
+      {showFeedback && player.statusNotice && !player.errorMsg && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed text-[#4A5A75] dark:text-[#B9A67E]">
+          <span>{player.statusNotice}</span>
+          <button type="button" onClick={() => void player.restart(mode)} className="inline-flex min-h-[44px] items-center gap-1 font-medium text-[#1A4B78] dark:text-[#E5B85B] cursor-pointer hover:underline">
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
             {copy.retryStudio}
           </button>
         </div>
       )}
-
-      {errorMsg && (
-        <div
-          role="alert"
-          className="mt-4 neu-inset-sm rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-        >
-          <span className="text-[#9B2C2C] dark:text-[#F4A7A7]">{errorMsg}</span>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => void handlePlay()}
-              className="neu-btn inline-flex items-center gap-1 min-h-[36px] px-3 rounded-xl text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+      {showFeedback && player.errorMsg && (
+        <div role="alert" className="mt-3 space-y-2 text-xs">
+          <p className="text-[#9B2C2C] dark:text-[#F4A7A7]">{player.errorMsg}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => void player.restart(mode)} className="neu-btn inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-[#162238] dark:text-[#FAF2DF] cursor-pointer">
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {copy.retry}
             </button>
-            <button
-              type="button"
-              onClick={handleDeviceVoiceFallback}
-              className="neu-btn-accent min-h-[36px] px-3 rounded-xl font-medium cursor-pointer"
-            >
-              {copy.useDeviceVoice}
-            </button>
+            <button type="button" onClick={() => player.useDeviceVoice(mode)} className="neu-btn-accent min-h-[44px] rounded-xl px-3 font-medium cursor-pointer">{copy.useDeviceVoice}</button>
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

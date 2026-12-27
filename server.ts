@@ -12,24 +12,29 @@ import {
   type LanguageCode,
 } from './src/utils/gitaLogic.ts';
 
+dotenv.config({ path: '.env.local' });
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '127.0.0.1';
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error('PORT must be an integer between 1 and 65535.');
+}
 const app = express();
 app.use(express.json({ limit: '64kb' }));
 
 // Shared Gemini client for text/JSON interactions
-const ai = new GoogleGenAI({
+const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
+}) : null;
 
 // Dedicated v1beta Gemini client for TTS audio generation
-const audioAi = new GoogleGenAI({
+const audioAi = process.env.GEMINI_API_KEY ? new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
   apiVersion: 'v1beta',
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
+}) : null;
 
 interface CachedSloka {
   chapter: number;
@@ -168,7 +173,7 @@ function extractErrorDetails(err: unknown): { status: number; message: string; r
   if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED') || msg.includes('403')) {
     return {
       status: 503,
-      message: 'API key is missing or unauthorized. Please check Settings > Secrets.',
+      message: 'API key is missing or unauthorized. Check GEMINI_API_KEY in .env.local and restart the server.',
       raw: msg,
     };
   }
@@ -227,9 +232,9 @@ app.post('/api/gita/sloka', async (req: Request, res: Response) => {
       return;
     }
 
-    if (!process.env.GEMINI_API_KEY) {
+    if (!ai) {
       res.status(503).json({
-        error: 'Translation service is not configured. Please check Settings > Secrets.',
+        error: 'Translation service is not configured. Set GEMINI_API_KEY in .env.local and restart the server.',
       });
       return;
     }
@@ -241,7 +246,7 @@ app.post('/api/gita/sloka', async (req: Request, res: Response) => {
       : `Provide the authentic traditional Sanskrit Devanagari text for Bhagavad Gita Chapter ${chapter}, Verse ${verse} in "sanskrit".`;
 
     const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
+      model: process.env.GEMINI_TEXT_MODEL || 'gemini-helium',
       system_instruction:
         'You are a reverent, scholarly Bhagavad Gita pandit and translator. Preserve the "sanskrit" field strictly in authentic Devanagari with verse danda punctuation. Write EVERY OTHER field ("speaker", "transliteration", every item in "wordMeanings", "meaning", and "reflection") accurately in the requested target language and script. Do not leave English or Roman script in any localized field when another language is requested.',
       input: `Bhagavad Gita Chapter ${chapter}, Verse ${verse}.
@@ -392,7 +397,7 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
       return;
     }
 
-    if (!process.env.GEMINI_API_KEY) {
+    if (!audioAi) {
       res.json({
         fallback: 'device',
         reason: 'Using device voice (studio audio not configured).',
@@ -444,7 +449,7 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
 
     const synthesizePromise = (async (): Promise<CachedAudioPayload> => {
       const interaction = await audioAi.interactions.create({
-        model: 'gemini-3.8-flash-lite-tts',
+        model: process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
         input: [
           {
             type: 'text',
@@ -513,7 +518,7 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
 });
 
 async function startServer() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
   const httpServer = http.createServer(app);
   const disableHmr = process.env.DISABLE_HMR === 'true';
 
@@ -581,8 +586,15 @@ export class ErrorOverlay extends HTMLElement {}
     });
   }
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`Gita Darshan server running on http://localhost:${PORT}`);
+  httpServer.on('error', (err) => {
+    console.error('HTTP server failed:', err.message);
+    process.exit(1);
+  });
+  httpServer.listen(PORT, HOST, () => {
+    console.log(`Daily Gita server running on http://localhost:${PORT}`);
+    if (!ai) {
+      console.log('GEMINI_API_KEY is not set. Bundled verses and guest mode are available; configure .env.local for AI translations.');
+    }
   });
 }
 

@@ -1,4 +1,4 @@
-# Security Specification — Gita Darshan Firestore Rules
+# Security Specification — Daily Gita Firestore Rules
 
 ## 1. Data Invariants
 - Every user profile document at `/users/{userId}` can only be read, created, or updated by its authenticated, email-verified owner (`request.auth.uid == userId`).

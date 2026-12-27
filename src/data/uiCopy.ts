@@ -5,6 +5,7 @@ export interface UiCopy {
   nav: {
     today: string;
     chapters: string;
+    chanting: string;
     saved: string;
     profile: string;
     signIn: string;
@@ -21,6 +22,9 @@ export interface UiCopy {
     eyebrow: string;
     headline: string;
     subtitle: string;
+    shortHeadline: string;
+    shortSubtitle: string;
+    loadingLabel: string;
     highlightChaptersTitle: string;
     highlightChaptersSub: string;
     highlightLanguagesTitle: string;
@@ -94,6 +98,24 @@ export interface UiCopy {
     stopAria: string;
     sanskritLabel: string;
   };
+  chanting: {
+    title: string;
+    subtitle: string;
+    countLabel: string;
+    searchPlaceholder: string;
+    all: string;
+    categories: Record<'morning' | 'learning' | 'devotion' | 'peace', string>;
+    pronunciation: string;
+    meaning: string;
+    source: string;
+    noResults: string;
+    clearSearch: string;
+    showDetails: string;
+    hideDetails: string;
+    listen: string;
+    backToList: string;
+    englishMeaningNote: string;
+  };
   chapters: {
     eyebrow: string;
     title: string;
@@ -165,7 +187,7 @@ export interface UiCopy {
 
 export const UI_COPY: Record<LanguageCode, UiCopy> = {
   en: {
-    brandName: 'Gita Darshan',
+    brandName: 'Daily Gita',
     nav: { today: 'Today', chapters: 'Chapters', saved: 'Saved', profile: 'Profile', signIn: 'Sign In' },
     theme: {
       toLight: 'Switch to light theme',
@@ -178,6 +200,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'Daily Sanctuary',
       headline: 'Begin your daily Gita journey',
+      shortHeadline: 'A little wisdom, every day.',
+      shortSubtitle: 'Read, listen, and reflect.',
+      loadingLabel: 'Opening your daily inspiration',
       subtitle:
         'Sign in with your Google account to save your reading progress across all 18 chapters, keep your daily streak alive, and sync bookmarks across every device.',
       highlightChaptersTitle: '18 Chapters',
@@ -188,8 +213,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'Synced profile',
       continueGoogle: 'Continue with Google',
       connectingGoogle: 'Connecting to Google...',
-      exploreFirst: 'Explore today’s shloka first',
-      guestNote: 'Guest progress is saved locally on this device until you sign in.',
+      exploreFirst: 'Continue as guest',
+      guestNote: 'You can sign in anytime.',
       showcaseCaption: 'Sacred scenes of Krishna & Arjuna',
     },
     reader: {
@@ -324,7 +349,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
   },
 
   hi: {
-    brandName: 'गीता दर्शन',
+    brandName: 'Daily Gita',
     nav: { today: 'आज', chapters: 'अध्याय', saved: 'सहेजे गए', profile: 'प्रोफ़ाइल', signIn: 'साइन इन' },
     theme: {
       toLight: 'लाइट थीम पर जाएँ',
@@ -337,6 +362,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'दैनिक साधना',
       headline: 'अपनी दैनिक गीता यात्रा प्रारंभ करें',
+      shortHeadline: 'हर दिन थोड़ा ज्ञान',
+      shortSubtitle: 'पढ़ें, सुनें और मनन करें।',
+      loadingLabel: 'आपकी दैनिक प्रेरणा खुल रही है',
       subtitle:
         'सभी 18 अध्यायों की प्रगति सहेजने, दैनिक क्रम बनाए रखने और अपने बुकमार्क हर उपकरण पर सिंक करने के लिए Google से साइन इन करें।',
       highlightChaptersTitle: '18 अध्याय',
@@ -347,8 +375,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'सिंक प्रोफ़ाइल',
       continueGoogle: 'Google से जारी रखें',
       connectingGoogle: 'Google से जुड़ रहे हैं...',
-      exploreFirst: 'पहले आज का श्लोक देखें',
-      guestNote: 'साइन इन करने तक आपकी प्रगति इसी उपकरण पर सुरक्षित रहती है।',
+      exploreFirst: 'अतिथि के रूप में जारी रखें',
+      guestNote: 'आप कभी भी साइन इन कर सकते हैं।',
       showcaseCaption: 'कृष्ण और अर्जुन के पावन दृश्य',
     },
     reader: {
@@ -482,7 +510,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
   },
 
   te: {
-    brandName: 'గీతా దర్శనం',
+    brandName: 'Daily Gita',
     nav: { today: 'ఈరోజు', chapters: 'అధ్యాయాలు', saved: 'భద్రపరిచినవి', profile: 'ప్రొఫైల్', signIn: 'సైన్ ఇన్' },
     theme: {
       toLight: 'లైట్ థీమ్‌కు మారండి',
@@ -495,6 +523,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'నిత్య సాధన',
       headline: 'మీ నిత్య భగవద్గీత ప్రయాణాన్ని ప్రారంభించండి',
+      shortHeadline: 'ప్రతి రోజూ కొంత జ్ఞానం',
+      shortSubtitle: 'చదవండి, వినండి, మననం చేయండి.',
+      loadingLabel: 'మీ రోజువారీ స్ఫూర్తి తెరుచుకుంటోంది',
       subtitle:
         '18 అధ్యాయాల పఠన పురోగతిని భద్రపరచడానికి, రోజువారీ పరంపరను కొనసాగించడానికి మరియు బుక్‌మార్క్‌లను అన్ని పరికరాలలో సింక్ చేయడానికి Google తో సైన్ ఇన్ చేయండి.',
       highlightChaptersTitle: '18 అధ్యాయాలు',
@@ -505,8 +536,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'సింక్ ప్రొఫైల్',
       continueGoogle: 'Google తో కొనసాగండి',
       connectingGoogle: 'Google తో కనెక్ట్ అవుతోంది...',
-      exploreFirst: 'ముందుగా ఈరోజు శ్లోకం చూడండి',
-      guestNote: 'మీరు సైన్ ఇన్ చేసే వరకు మీ పురోగతి ఈ పరికరంలోనే సేవ్ అవుతుంది.',
+      exploreFirst: 'అతిథిగా కొనసాగండి',
+      guestNote: 'ఎప్పుడైనా సైన్ ఇన్ చేయవచ్చు.',
       showcaseCaption: 'కృష్ణుడు & అర్జునుడి దివ్య దృశ్యాలు',
     },
     reader: {
@@ -640,7 +671,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
   },
 
   ta: {
-    brandName: 'கீதா தரிசனம்',
+    brandName: 'Daily Gita',
     nav: { today: 'இன்று', chapters: 'அத்தியாயங்கள்', saved: 'சேமித்தவை', profile: 'சுயவிவரம்', signIn: 'உள்நுழை' },
     theme: {
       toLight: 'ஒளி தீமிற்கு மாறவும்',
@@ -653,6 +684,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'தினசரி சாதனை',
       headline: 'உங்கள் தினசரி கீதைப் பயணத்தைத் தொடங்குங்கள்',
+      shortHeadline: 'தினமும் சிறிது ஞானம்',
+      shortSubtitle: 'படியுங்கள், கேளுங்கள், சிந்தியுங்கள்.',
+      loadingLabel: 'உங்கள் தினசரி ஊக்கம் திறக்கிறது',
       subtitle: '18 அத்தியாயங்களின் வாசிப்பு முன்னேற்றம், தினசரி தொடர்ச்சி மற்றும் புத்தகக்குறிகளை ஒத்திசைக்க Google உடன் உள்நுழையுங்கள்.',
       highlightChaptersTitle: '18 அத்தியாயங்கள்',
       highlightChaptersSub: 'மொத்தம் 700 ஸ்லோகங்கள்',
@@ -662,8 +696,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'ஒத்திசைந்த சுயவிவரம்',
       continueGoogle: 'Google உடன் தொடரவும்',
       connectingGoogle: 'Google உடன் இணைகிறது...',
-      exploreFirst: 'முதலில் இன்றைய ஸ்லோகத்தைப் பார்க்கவும்',
-      guestNote: 'உள்நுழையும் வரை முன்னேற்றம் இந்தச் சாதனத்தில் சேமிக்கப்படும்.',
+      exploreFirst: 'விருந்தினராகத் தொடரவும்',
+      guestNote: 'எப்போது வேண்டுமானாலும் உள்நுழையலாம்.',
       showcaseCaption: 'கிருஷ்ணர் & அர்ஜுனனின் புனிதக் காட்சிகள்',
     },
     reader: {
@@ -797,7 +831,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
   },
 
   kn: {
-    brandName: 'ಗೀತಾ ದರ್ಶನ',
+    brandName: 'Daily Gita',
     nav: { today: 'ಇಂದು', chapters: 'ಅಧ್ಯಾಯಗಳು', saved: 'ಉಳಿಸಿದವು', profile: 'ಪ್ರೊಫೈಲ್', signIn: 'ಸೈನ್ ಇನ್' },
     theme: {
       toLight: 'ಲೈಟ್ ಥೀಮ್‌ಗೆ ಬದಲಿಸಿ',
@@ -810,6 +844,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'ನಿತ್ಯ ಸಾಧನೆ',
       headline: 'ನಿಮ್ಮ ದೈನಂದಿನ ಗೀತಾ ಪ್ರಯಾಣವನ್ನು ಆರಂಭಿಸಿ',
+      shortHeadline: 'ಪ್ರತಿ ದಿನ ಸ್ವಲ್ಪ ಜ್ಞಾನ',
+      shortSubtitle: 'ಓದಿ, ಕೇಳಿ ಮತ್ತು ಚಿಂತಿಸಿ.',
+      loadingLabel: 'ನಿಮ್ಮ ದೈನಂದಿನ ಸ್ಫೂರ್ತಿ ತೆರೆಯುತ್ತಿದೆ',
       subtitle: '18 ಅಧ್ಯಾಯಗಳ ಪ್ರಗತಿಯನ್ನು ಉಳಿಸಲು, ದೈನಂದಿನ ಸರಣಿಯನ್ನು ಕಾಯ್ದುಕೊಳ್ಳಲು ಮತ್ತು ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಸಿಂಕ್ ಮಾಡಲು Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
       highlightChaptersTitle: '18 ಅಧ್ಯಾಯಗಳು',
       highlightChaptersSub: 'ಎಲ್ಲಾ 700 ಶ್ಲೋಕಗಳು',
@@ -819,8 +856,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'ಸಿಂಕ್ ಪ್ರೊಫೈಲ್',
       continueGoogle: 'Google ಮೂಲಕ ಮುಂದುವರಿಸಿ',
       connectingGoogle: 'Google ಗೆ ಸಂಪರ್ಕಿಸುತ್ತಿದೆ...',
-      exploreFirst: 'ಮೊದಲು ಇಂದಿನ ಶ್ಲೋಕ ನೋಡಿ',
-      guestNote: 'ಸೈನ್ ಇನ್ ಮಾಡುವವರೆಗೆ ಪ್ರಗತಿ ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.',
+      exploreFirst: 'ಅತಿಥಿಯಾಗಿ ಮುಂದುವರಿಯಿರಿ',
+      guestNote: 'ಯಾವಾಗ ಬೇಕಾದರೂ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
       showcaseCaption: 'ಕೃಷ್ಣ ಮತ್ತು ಅರ್ಜುನರ ಪವಿತ್ರ ದೃಶ್ಯಗಳು',
     },
     reader: {
@@ -954,7 +991,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
   },
 
   ml: {
-    brandName: 'ഗീതാ ദർശനം',
+    brandName: 'Daily Gita',
     nav: { today: 'ഇന്ന്', chapters: 'അധ്യായങ്ങൾ', saved: 'സൂക്ഷിച്ചവ', profile: 'പ്രൊഫൈൽ', signIn: 'സൈൻ ഇൻ' },
     theme: {
       toLight: 'ലൈറ്റ് തീമിലേക്ക് മാറുക',
@@ -967,6 +1004,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'നിത്യ സാധന',
       headline: 'നിങ്ങളുടെ നിത്യ ഗീതാ യാത്ര ആരംഭിക്കൂ',
+      shortHeadline: 'ഓരോ ദിവസവും അല്പം ജ്ഞാനം',
+      shortSubtitle: 'വായിക്കൂ, കേൾക്കൂ, ചിന്തിക്കൂ.',
+      loadingLabel: 'നിങ്ങളുടെ ദൈനംദിന പ്രചോദനം തുറക്കുന്നു',
       subtitle: '18 അധ്യായങ്ങളിലെ പുരോഗതിയും ദൈനംദിന തുടർച്ചയും ബുക്ക്‌മാർക്കുകളും സിങ്ക് ചെയ്യാൻ Google വഴി സൈൻ ഇൻ ചെയ്യൂ.',
       highlightChaptersTitle: '18 അധ്യായങ്ങൾ',
       highlightChaptersSub: 'ആകെ 700 ശ്ലോകങ്ങൾ',
@@ -976,8 +1016,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'സിങ്ക് പ്രൊഫൈൽ',
       continueGoogle: 'Google വഴി തുടരുക',
       connectingGoogle: 'Google-മായി ബന്ധിപ്പിക്കുന്നു...',
-      exploreFirst: 'ആദ്യം ഇന്നത്തെ ശ്ലോകം കാണുക',
-      guestNote: 'സൈൻ ഇൻ ചെയ്യുന്നതുവരെ പുരോഗതി ഈ ഉപകരണത്തിൽ സൂക്ഷിക്കും.',
+      exploreFirst: 'അതിഥിയായി തുടരുക',
+      guestNote: 'എപ്പോൾ വേണമെങ്കിലും സൈൻ ഇൻ ചെയ്യാം.',
       showcaseCaption: 'കൃഷ്ണന്റെയും അർജുനന്റെയും പുണ്യ ദൃശ്യങ്ങൾ',
     },
     reader: {
@@ -1111,7 +1151,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
   },
 
   bn: {
-    brandName: 'গীতা দর্শন',
+    brandName: 'Daily Gita',
     nav: { today: 'আজ', chapters: 'অধ্যায়', saved: 'সংরক্ষিত', profile: 'প্রোফাইল', signIn: 'সাইন ইন' },
     theme: {
       toLight: 'লাইট থিমে যান',
@@ -1124,6 +1164,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'দৈনিক সাধনা',
       headline: 'আপনার দৈনিক গীতা যাত্রা শুরু করুন',
+      shortHeadline: 'প্রতিদিন একটু জ্ঞানের আলো',
+      shortSubtitle: 'পড়ুন, শুনুন এবং ভাবুন।',
+      loadingLabel: 'আপনার দৈনিক অনুপ্রেরণা খুলছে',
       subtitle: '১৮টি অধ্যায়ের অগ্রগতি সংরক্ষণ, দৈনিক ধারা বজায় রাখা এবং বুকমার্ক সিঙ্ক করতে Google দিয়ে সাইন ইন করুন।',
       highlightChaptersTitle: '১৮ অধ্যায়',
       highlightChaptersSub: 'মোট ৭০০ শ্লোক',
@@ -1133,8 +1176,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'সিঙ্ক প্রোফাইল',
       continueGoogle: 'Google দিয়ে চালিয়ে যান',
       connectingGoogle: 'Google-এ সংযোগ হচ্ছে...',
-      exploreFirst: 'আগে আজকের শ্লোক দেখুন',
-      guestNote: 'সাইন ইন না করা পর্যন্ত অগ্রগতি এই ডিভাইসেই সংরক্ষিত থাকবে।',
+      exploreFirst: 'অতিথি হিসেবে চালিয়ে যান',
+      guestNote: 'যেকোনো সময় সাইন ইন করতে পারেন।',
       showcaseCaption: 'কৃষ্ণ ও অর্জুনের পবিত্র দৃশ্য',
     },
     reader: {
@@ -1268,7 +1311,7 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
   },
 
   es: {
-    brandName: 'Gita Darshan',
+    brandName: 'Daily Gita',
     nav: { today: 'Hoy', chapters: 'Capítulos', saved: 'Guardados', profile: 'Perfil', signIn: 'Entrar' },
     theme: {
       toLight: 'Cambiar a tema claro',
@@ -1281,6 +1324,9 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
     launch: {
       eyebrow: 'Santuario Diario',
       headline: 'Comienza tu camino diario con el Gita',
+      shortHeadline: 'Un poco de sabiduría diaria.',
+      shortSubtitle: 'Lee, escucha y reflexiona.',
+      loadingLabel: 'Abriendo tu inspiración diaria',
       subtitle: 'Inicia sesión con tu cuenta de Google para guardar tu progreso en los 18 capítulos, mantener tu racha diaria y sincronizar tus marcadores.',
       highlightChaptersTitle: '18 Capítulos',
       highlightChaptersSub: 'Los 700 shlokas',
@@ -1290,8 +1336,8 @@ export const UI_COPY: Record<LanguageCode, UiCopy> = {
       highlightStreakSub: 'Perfil sincronizado',
       continueGoogle: 'Continuar con Google',
       connectingGoogle: 'Conectando con Google...',
-      exploreFirst: 'Explorar el shloka de hoy primero',
-      guestNote: 'El progreso de invitado se guarda en este dispositivo hasta que inicies sesión.',
+      exploreFirst: 'Continuar como invitado',
+      guestNote: 'Puedes iniciar sesión cuando quieras.',
       showcaseCaption: 'Escenas sagradas de Krishna y Arjuna',
     },
     reader: {

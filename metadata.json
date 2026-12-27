@@ -1,5 +1,5 @@
 {
-  "name": "Gita Darshan",
+  "name": "Daily Gita",
   "description": "A serene mobile-first Bhagavad Gita daily reader covering all 18 chapters and 700 shlokas with multilingual audio recitation, translated meanings, Krishna and Arjuna scene paintings, streaks, progress tracking, and bookmarks.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
