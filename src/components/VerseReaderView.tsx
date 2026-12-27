@@ -24,7 +24,7 @@ import {
   type LanguageCode,
 } from '../utils/gitaLogic';
 import { SceneArtwork } from './SceneArtwork';
-import { AudioPlayerPanel } from './AudioPlayerPanel';
+import { AudioPlayerPanel, useVerseAudio } from './AudioPlayerPanel';
 import {
   formatTemplate,
   getLocalizedChapter,
@@ -151,6 +151,13 @@ export function VerseReaderView({
   const [selectedWordIdx, setSelectedWordIdx] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+  const audioPlayer = useVerseAudio({
+    chapter,
+    verse,
+    language,
+    sanskritText: resolved?.sanskrit || '',
+    meaningText: resolved?.meaning || '',
+  });
 
   useEffect(() => {
     setSelectedWordIdx(null);
@@ -352,21 +359,13 @@ export function VerseReaderView({
 
       {/* Balanced 2-Column Sculpted Reading Stage */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        {/* Left column: Sculpted Krishna & Arjuna Artwork + Audio Console + Chapter Card */}
+        {/* Left column: Krishna & Arjuna artwork and chapter overview */}
         <div className="lg:col-span-5 flex flex-col gap-6 lg:sticky lg:top-20">
           <SceneArtwork
             chapter={chapter}
             verse={verse}
             speaker={resolved?.speaker || getLocalizedSpeaker('Sri Krishna', language)}
             language={language}
-          />
-
-          <AudioPlayerPanel
-            chapter={chapter}
-            verse={verse}
-            language={language}
-            sanskritText={resolved?.sanskrit || ''}
-            meaningText={resolved?.meaning || ''}
           />
 
           <div className="hidden lg:block neu-raised rounded-[24px] p-5">
@@ -409,61 +408,66 @@ export function VerseReaderView({
               </span>
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={verseKey}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="relative"
-              >
-                {resolved?.sanskrit ? (
-                  <div className="my-5 neu-inset rounded-[22px] px-5 py-7 sm:px-8 sm:py-8 text-center">
-                    <p
-                      lang="sa"
-                      className="font-sanskrit text-xl sm:text-[26px] leading-[1.85] font-medium text-[#162238] dark:text-[#F4F6FA] whitespace-pre-line"
-                    >
-                      {resolved.sanskrit}
-                    </p>
-                    {resolved.transliteration ? (
+            <div className="my-5 neu-inset rounded-[22px] px-5 py-7 sm:px-8 sm:py-8 text-center">
+              <div className="mb-5 text-left">
+                <AudioPlayerPanel player={audioPlayer} mode="sanskrit" />
+              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={verseKey}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  className="relative"
+                >
+                  {resolved?.sanskrit ? (
+                    <div>
                       <p
-                        lang={language}
-                        className={`mt-4 text-sm sm:text-[15px] leading-relaxed text-[#4A5A75] dark:text-[#D9C7A3] whitespace-pre-line max-w-xl mx-auto ${
-                          language === 'en' || language === 'es' ? 'italic' : ''
-                        }`}
+                        lang="sa"
+                        className="font-sanskrit text-xl sm:text-[26px] leading-[1.85] font-medium text-[#162238] dark:text-[#F4F6FA] whitespace-pre-line"
                       >
-                        {resolved.transliteration}
+                        {resolved.sanskrit}
                       </p>
-                    ) : (localizingDetails || loading) ? (
-                      <p className="mt-4 inline-flex items-center gap-2 text-xs text-[#4A5A75] dark:text-[#B9A67E]">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1A4B78] dark:text-[#E5B85B]" aria-hidden="true" />
-                        <span>{formatTemplate(copy.reader.localizingShloka, { lang: displayLang })}</span>
+                      {resolved.transliteration ? (
+                        <p
+                          lang={language}
+                          className={`mt-4 text-sm sm:text-[15px] leading-relaxed text-[#4A5A75] dark:text-[#D9C7A3] whitespace-pre-line max-w-xl mx-auto ${
+                            language === 'en' || language === 'es' ? 'italic' : ''
+                          }`}
+                        >
+                          {resolved.transliteration}
+                        </p>
+                      ) : (localizingDetails || loading) ? (
+                        <p className="mt-4 inline-flex items-center gap-2 text-xs text-[#4A5A75] dark:text-[#B9A67E]">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1A4B78] dark:text-[#E5B85B]" aria-hidden="true" />
+                          <span>{formatTemplate(copy.reader.localizingShloka, { lang: displayLang })}</span>
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : loading ? (
+                    <div className="py-8 flex flex-col items-center justify-center gap-3 text-sm text-[#4A5A75] dark:text-[#B9A67E]">
+                      <Loader2 className="w-6 h-6 animate-spin text-[#1A4B78] dark:text-[#E5B85B]" aria-hidden="true" />
+                      <span>{formatTemplate(copy.reader.loadingShloka, { ref: `${chapter}.${verse}` })}</span>
+                    </div>
+                  ) : (
+                    <div className="py-6 text-center">
+                      <p className="text-sm text-[#9B2C2C] dark:text-[#F4A7A7]">
+                        {errorMsg || copy.reader.loadError}
                       </p>
-                    ) : null}
-                  </div>
-                ) : loading ? (
-                  <div className="my-5 neu-inset rounded-[22px] py-14 flex flex-col items-center justify-center gap-3 text-sm text-[#4A5A75] dark:text-[#B9A67E]">
-                    <Loader2 className="w-6 h-6 animate-spin text-[#1A4B78] dark:text-[#E5B85B]" aria-hidden="true" />
-                    <span>{formatTemplate(copy.reader.loadingShloka, { ref: `${chapter}.${verse}` })}</span>
-                  </div>
-                ) : (
-                  <div className="my-5 neu-inset rounded-[22px] py-10 px-6 text-center">
-                    <p className="text-sm text-[#9B2C2C] dark:text-[#F4A7A7]">
-                      {errorMsg || copy.reader.loadError}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setReloadTick((t) => t + 1)}
-                      className="neu-btn-accent mt-4 inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-2xl text-sm font-medium cursor-pointer"
-                    >
-                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                      {copy.reader.tryAgain}
-                    </button>
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                      <button
+                        type="button"
+                        onClick={() => setReloadTick((t) => t + 1)}
+                        className="neu-btn-accent mt-4 inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-2xl text-sm font-medium cursor-pointer"
+                      >
+                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                        {copy.reader.tryAgain}
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
             {/* Tactile Neumorphic Reader Actions */}
             <div className="relative pt-2 flex flex-wrap items-center justify-between gap-3">
@@ -541,10 +545,13 @@ export function VerseReaderView({
             aria-label={formatTemplate(copy.reader.meaningIn, { lang: displayLang })}
             className="neu-raised-lg rounded-[28px] p-6 sm:p-8"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#162238]/10 dark:border-[#E5B85B]/16">
-              <h2 className="font-display text-xl sm:text-[22px] font-bold text-[#162238] dark:text-[#FAF2DF]">
-                {formatTemplate(copy.reader.meaningIn, { lang: displayLang })}
-              </h2>
+            <div className="space-y-4 pb-4 border-b border-[#162238]/10 dark:border-[#E5B85B]/16">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h2 className="font-display text-xl sm:text-[22px] font-bold text-[#162238] dark:text-[#FAF2DF]">
+                  {formatTemplate(copy.reader.meaningIn, { lang: displayLang })}
+                </h2>
+                <AudioPlayerPanel player={audioPlayer} mode="meaning" />
+              </div>
 
               <label className="sr-only" htmlFor="meaning-language-select">
                 Select translation language
@@ -553,7 +560,7 @@ export function VerseReaderView({
                 id="meaning-language-select"
                 value={language}
                 onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
-                className="neu-input min-h-[42px] rounded-2xl px-4 text-sm text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
+                className="neu-input min-h-[44px] w-full max-w-full rounded-2xl px-4 text-sm text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
               >
                 {SUPPORTED_LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code} className="bg-[#E6ECF5] dark:bg-[#0B0A07]">

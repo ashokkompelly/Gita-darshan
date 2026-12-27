@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { BookOpen, Bookmark, Flame, Sun, User as UserIcon } from 'lucide-react';
@@ -31,11 +31,13 @@ import {
 } from './utils/gitaLogic';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { LaunchLoginView } from './components/LaunchLoginView';
+import { SplashScreen } from './components/SplashScreen';
 import { VerseReaderView } from './components/VerseReaderView';
 import { ChaptersView } from './components/ChaptersView';
 import { BookmarksView, type SavedBookmarkItem } from './components/BookmarksView';
 import { ProfileView } from './components/ProfileView';
 import { formatTemplate, getUiCopy } from './data/i18n';
+import { getGoogleSignInErrorMessage } from './utils/authErrors';
 
 type TabId = 'today' | 'chapters' | 'saved' | 'profile';
 
@@ -97,6 +99,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [enteredAsGuest, setEnteredAsGuest] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
   const [chapter, setChapter] = useState<number>(dailyVerse.chapter);
   const [verse, setVerse] = useState<number>(dailyVerse.verse);
   const [language, setLanguage] = useState<LanguageCode>(initialLocal.language);
@@ -115,6 +118,12 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const copy = getUiCopy(language);
+  const completeSplash = useCallback(() => setShowSplash(false), []);
+
+  const navigateToTab = (nextTab: TabId) => {
+    setActiveTab(nextTab);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -222,8 +231,7 @@ export default function App() {
       await signInWithGoogle();
       showToast(copy.toasts.signedIn);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      setAuthError(msg.includes('popup-closed') ? copy.toasts.signInClosed : copy.toasts.signInFailed);
+      setAuthError(getGoogleSignInErrorMessage(err, copy.toasts, window.location.hostname, import.meta.env.DEV));
     } finally {
       setAuthLoading(false);
     }
@@ -241,7 +249,7 @@ export default function App() {
       setLongestStreak(guest.longestStreak);
       setLastReadDate(guest.lastReadDate);
       setEnteredAsGuest(false);
-      setActiveTab('today');
+      navigateToTab('today');
       showToast(copy.toasts.signedOut);
     } catch {
       setAuthError(copy.toasts.signOutFailed);
@@ -278,8 +286,7 @@ export default function App() {
   const handleSelectVerse = (nextChapter: number, nextVerse: number) => {
     setChapter(nextChapter);
     setVerse(nextVerse);
-    setActiveTab('today');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToTab('today');
   };
 
   const handleToggleRead = async () => {
@@ -398,11 +405,13 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen flex flex-col bg-[#E6ECF5] dark:bg-[#0B0A07] text-[#162238] dark:text-[#FAF2DF] overflow-x-clip">
+      <div className="relative min-h-svh flex flex-col bg-[#E6ECF5] dark:bg-[#0B0A07] text-[#162238] dark:text-[#FAF2DF] overflow-x-clip">
         <AmbientBackdrop />
 
         <AnimatePresence mode="wait">
-          {showLaunchScreen ? (
+          {showSplash ? (
+            <SplashScreen key="splash-screen" darkMode={darkMode} language={language} onComplete={completeSplash} />
+          ) : showLaunchScreen ? (
             <LaunchLoginView
               key="launch-screen"
               language={language}
@@ -430,7 +439,7 @@ export default function App() {
                   {/* Zone 1: Single text element wordmark */}
                   <button
                     type="button"
-                    onClick={() => setActiveTab('today')}
+                    onClick={() => navigateToTab('today')}
                     className="font-display text-xl lg:text-2xl font-bold tracking-tight text-[#162238] dark:text-[#FAF2DF] whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {copy.brandName}
@@ -444,7 +453,7 @@ export default function App() {
                         <button
                           key={item.id}
                           type="button"
-                          onClick={() => setActiveTab(item.id)}
+                          onClick={() => navigateToTab(item.id)}
                           className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             isActive
                               ? 'text-[#1A4B78] dark:text-[#E5B85B]'
@@ -488,7 +497,7 @@ export default function App() {
                       {firebaseUser ? (
                         <button
                           type="button"
-                          onClick={() => setActiveTab('profile')}
+                          onClick={() => navigateToTab('profile')}
                           className="neu-btn inline-flex items-center gap-2 min-h-[40px] px-4 rounded-2xl text-xs font-medium text-[#162238] dark:text-[#FAF2DF] whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <Flame className="w-3.5 h-3.5 text-[#B07C22] dark:text-[#E5B85B]" aria-hidden="true" />
@@ -513,6 +522,13 @@ export default function App() {
 
               {/* Main Content with smooth view transitions */}
               <main className="relative z-10 flex-1 w-full">
+                {authError && activeTab !== 'profile' && (
+                  <div role="alert" className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+                    <p className="neu-inset-sm rounded-2xl px-4 py-3 text-sm text-[#9B2C2C] dark:text-[#F4A7A7]">
+                      {authError}
+                    </p>
+                  </div>
+                )}
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={activeTab}
@@ -549,7 +565,7 @@ export default function App() {
                           handleSelectVerse(random.chapter, random.verse);
                           showToast(formatTemplate(copy.toasts.randomVerse, { ref: `${random.chapter}.${random.verse}` }));
                         }}
-                        onOpenChapters={() => setActiveTab('chapters')}
+                        onOpenChapters={() => navigateToTab('chapters')}
                       />
                     )}
 
@@ -572,7 +588,7 @@ export default function App() {
                         onOpenVerse={handleSelectVerse}
                         onSaveNote={(ch, v, note) => void handleSaveNote(ch, v, note)}
                         onRemoveBookmark={(ch, v) => void handleRemoveBookmarkByCoords(ch, v)}
-                        onExploreChapters={() => setActiveTab('chapters')}
+                        onExploreChapters={() => navigateToTab('chapters')}
                       />
                     )}
 
@@ -618,7 +634,7 @@ export default function App() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => navigateToTab(item.id)}
                       aria-current={isActive ? 'page' : undefined}
                       className={`relative min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                         isActive
