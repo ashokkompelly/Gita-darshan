@@ -4,21 +4,37 @@ import { SCENE_ASSETS } from '../data/scenes';
 import {
   getSceneKeyForVerse,
   getVerseFocalPosition,
-  getSceneMomentCaption,
+  type LanguageCode,
 } from '../utils/gitaLogic';
+import {
+  getLocalizedScene,
+  getLocalizedSceneCaption,
+  getLocalizedSpeaker,
+  getUiCopy,
+} from '../data/i18n';
 
 interface SceneArtworkProps {
   chapter: number;
   verse: number;
   speaker: string;
+  language: LanguageCode;
   compact?: boolean;
 }
 
-export function SceneArtwork({ chapter, verse, speaker, compact = false }: SceneArtworkProps) {
+export function SceneArtwork({
+  chapter,
+  verse,
+  speaker,
+  language,
+  compact = false,
+}: SceneArtworkProps) {
   const sceneKey = getSceneKeyForVerse(chapter, verse);
   const asset = SCENE_ASSETS[sceneKey];
+  const sceneText = getLocalizedScene(sceneKey, language);
+  const copy = getUiCopy(language);
+  const localizedSpeaker = getLocalizedSpeaker(speaker, language);
   const objectPosition = getVerseFocalPosition(chapter, verse);
-  const momentCaption = getSceneMomentCaption(chapter, verse);
+  const momentCaption = getLocalizedSceneCaption(chapter, verse, language);
   const [imgFailed, setImgFailed] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
@@ -71,21 +87,21 @@ export function SceneArtwork({ chapter, verse, speaker, compact = false }: Scene
               animate={{ opacity: 1, scale: asset.key === 'vishwaroopa_cosmic' ? 1.13 : 1.01 }}
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
               src={asset.src}
-              alt={`${asset.title} — ${momentCaption}`}
+              alt={`${sceneText.title} — ${momentCaption}`}
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
               style={{ objectPosition }}
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#132540] via-[#0F172A] to-[#262016] text-[#EEF1F7]">
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#132540] via-[#0F172A] to-[#262016] text-[#FAF2DF]">
               <svg
                 width="48"
                 height="48"
                 viewBox="0 0 48 48"
                 fill="none"
                 aria-hidden="true"
-                className="mb-3 text-[#DFB15B]"
+                className="mb-3 text-[#E5B85B]"
               >
                 <circle cx="24" cy="24" r="18" stroke="currentColor" strokeWidth="1.25" strokeOpacity="0.6" />
                 <path
@@ -94,8 +110,8 @@ export function SceneArtwork({ chapter, verse, speaker, compact = false }: Scene
                   strokeWidth="1.25"
                 />
               </svg>
-              <p className="font-display text-xl font-semibold">{asset.title}</p>
-              <p className="mt-1 text-xs text-[#C7CDD9] max-w-xs">{asset.subtitle}</p>
+              <p className="font-display text-xl font-semibold">{sceneText.title}</p>
+              <p className="mt-1 text-xs text-[#C7CDD9] max-w-xs">{sceneText.subtitle}</p>
             </div>
           )}
 
@@ -109,16 +125,16 @@ export function SceneArtwork({ chapter, verse, speaker, compact = false }: Scene
           {/* Measured contrast scrim */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#080C15]/88 via-[#080C15]/42 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#050402]/88 via-[#050402]/42 to-transparent"
           />
 
           <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-3">
             <div className="text-left">
               <p className="font-display text-lg sm:text-xl font-semibold text-white leading-tight drop-shadow-sm">
-                {asset.title}
+                {sceneText.title}
               </p>
               <p className="mt-0.5 text-xs text-white/82">
-                Spoken by {speaker}
+                {copy.reader.spokenBy}: {localizedSpeaker}
               </p>
             </div>
             <span className="tabular-nums text-xs font-medium text-[#F5D48A] shrink-0">
@@ -127,7 +143,7 @@ export function SceneArtwork({ chapter, verse, speaker, compact = false }: Scene
           </div>
         </div>
 
-        <figcaption className="mt-3 px-1.5 pb-0.5 text-xs leading-relaxed text-[#4A5A75] dark:text-[#9AA8C1]">
+        <figcaption className="mt-3 px-1.5 pb-0.5 text-xs leading-relaxed text-[#4A5A75] dark:text-[#B9A67E]">
           {momentCaption}
         </figcaption>
       </motion.div>

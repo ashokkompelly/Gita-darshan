@@ -7,6 +7,7 @@ import {
   calculateTotalProgress,
   type LanguageCode,
 } from '../utils/gitaLogic';
+import { formatTemplate, getLocalizedChapter, getUiCopy } from '../data/i18n';
 
 interface ProfileViewProps {
   user: {
@@ -45,6 +46,7 @@ export function ProfileView({
   onToggleDarkMode,
   onOpenChapterVerse,
 }: ProfileViewProps) {
+  const copy = getUiCopy(language);
   const totalProgress = calculateTotalProgress(readVerseIds);
   const ringRadius = 42;
   const ringCircumference = 2 * Math.PI * ringRadius;
@@ -53,11 +55,11 @@ export function ProfileView({
   return (
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28 lg:pb-14">
       <div className="neu-raised rounded-[26px] p-5 sm:p-6 mb-8">
-        <p className="text-xs text-[#4A5A75] dark:text-[#9AA8C1]">
-          {user ? 'Signed in · Cloud synced' : 'Guest reader · Local device storage'}
+        <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E]">
+          {user ? copy.profile.signedInMeta : copy.profile.guestMeta}
         </p>
-        <h1 className="mt-1 font-display text-3xl sm:text-4xl font-semibold text-[#162238] dark:text-[#EEF1F7]">
-          Profile &amp; Progress
+        <h1 className="mt-1 font-display text-2xl sm:text-[30px] font-bold leading-tight text-[#162238] dark:text-[#FAF2DF]">
+          {copy.profile.title}
         </h1>
       </div>
 
@@ -78,26 +80,26 @@ export function ProfileView({
                     />
                   </div>
                 ) : (
-                  <div className="neu-inset w-14 h-14 rounded-2xl text-[#1A4B78] dark:text-[#DFB15B] flex items-center justify-center font-display text-2xl font-semibold shrink-0">
+                  <div className="neu-inset w-14 h-14 rounded-2xl text-[#1A4B78] dark:text-[#E5B85B] flex items-center justify-center font-display text-2xl font-semibold shrink-0">
                     {user.displayName.charAt(0).toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-display text-2xl font-semibold text-[#162238] dark:text-[#EEF1F7] truncate">
+                  <h2 className="font-display text-xl font-bold text-[#162238] dark:text-[#FAF2DF] truncate">
                     {user.displayName}
                   </h2>
-                  <p className="text-xs text-[#4A5A75] dark:text-[#9AA8C1] truncate">
+                  <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E] truncate">
                     {user.email}
                   </p>
                 </div>
               </div>
             ) : (
               <div>
-                <h2 className="font-display text-2xl font-semibold text-[#162238] dark:text-[#EEF1F7]">
-                  Save your spiritual journey
+                <h2 className="font-display text-xl font-bold text-[#162238] dark:text-[#FAF2DF]">
+                  {copy.profile.saveJourneyTitle}
                 </h2>
-                <p className="mt-2 text-sm text-[#4A5A75] dark:text-[#C5CFE0] leading-relaxed">
-                  Sign in with Google to sync your reading progress across all 18 chapters, daily streak, and personal bookmarks across devices.
+                <p className="mt-2 text-sm text-[#4A5A75] dark:text-[#E6D6B4] leading-relaxed">
+                  {copy.profile.saveJourneySub}
                 </p>
               </div>
             )}
@@ -114,10 +116,10 @@ export function ProfileView({
                   type="button"
                   onClick={onSignOut}
                   disabled={authLoading}
-                  className="neu-btn w-full min-h-[48px] px-5 rounded-2xl text-sm font-medium text-[#162238] dark:text-[#EEF1F7] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="neu-btn w-full min-h-[48px] px-5 rounded-2xl text-sm font-medium text-[#162238] dark:text-[#FAF2DF] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" aria-hidden="true" />
-                  Sign out
+                  {copy.profile.signOut}
                 </button>
               ) : (
                 <button
@@ -127,7 +129,7 @@ export function ProfileView({
                   className="neu-btn-accent w-full min-h-[48px] px-5 rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
                   <LogIn className="w-4 h-4" aria-hidden="true" />
-                  {authLoading ? 'Signing in...' : 'Sign in with Google'}
+                  {authLoading ? copy.profile.signingIn : copy.profile.signInGoogle}
                 </button>
               )}
             </div>
@@ -135,55 +137,55 @@ export function ProfileView({
 
           {/* Reading Preferences */}
           <section className="neu-raised rounded-[28px] p-6 sm:p-7 flex flex-col gap-5">
-            <h2 className="font-display text-2xl font-semibold text-[#162238] dark:text-[#EEF1F7]">
-              Preferences
+            <h2 className="font-display text-xl font-bold text-[#162238] dark:text-[#FAF2DF]">
+              {copy.profile.preferences}
             </h2>
 
             <div>
               <label
                 htmlFor="profile-language-select"
-                className="block text-sm font-medium text-[#162238] dark:text-[#EEF1F7] mb-2"
+                className="block text-sm font-medium text-[#162238] dark:text-[#FAF2DF] mb-2"
               >
-                Preferred meaning &amp; audio language
+                {copy.profile.preferredLang}
               </label>
               <select
                 id="profile-language-select"
                 value={language}
                 onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
-                className="neu-input w-full min-h-[46px] rounded-2xl px-4 text-sm text-[#162238] dark:text-[#EEF1F7] cursor-pointer"
+                className="neu-input w-full min-h-[46px] rounded-2xl px-4 text-sm text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
               >
                 {SUPPORTED_LANGUAGES.map((lang) => (
-                  <option key={lang.code} value={lang.code} className="bg-[#E6ECF5] dark:bg-[#181E2B]">
+                  <option key={lang.code} value={lang.code} className="bg-[#E6ECF5] dark:bg-[#0B0A07]">
                     {lang.name} ({lang.nativeName})
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="pt-4 border-t border-[#162238]/10 dark:border-white/10 flex items-center justify-between gap-4">
+            <div className="pt-4 border-t border-[#162238]/10 dark:border-[#E5B85B]/16 flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-[#162238] dark:text-[#EEF1F7]">
-                  Sanctuary theme
+                <p className="text-sm font-medium text-[#162238] dark:text-[#FAF2DF]">
+                  {copy.profile.sanctuaryTheme}
                 </p>
-                <p className="text-xs text-[#4A5A75] dark:text-[#9AA8C1]">
-                  {darkMode ? 'Sculpted Obsidian' : 'Sculpted Alabaster'}
+                <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E]">
+                  {darkMode ? copy.theme.darkName : copy.theme.lightName}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onToggleDarkMode}
-                aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="neu-btn min-h-[46px] px-5 rounded-2xl text-sm font-medium text-[#162238] dark:text-[#EEF1F7] inline-flex items-center gap-2 cursor-pointer"
+                aria-label={darkMode ? copy.theme.toLight : copy.theme.toDark}
+                className="neu-btn min-h-[46px] px-5 rounded-2xl text-sm font-medium text-[#162238] dark:text-[#FAF2DF] inline-flex items-center gap-2 cursor-pointer"
               >
                 {darkMode ? (
                   <>
-                    <Sun className="w-4 h-4 text-[#DFB15B]" aria-hidden="true" />
-                    Light
+                    <Sun className="w-4 h-4 text-[#E5B85B]" aria-hidden="true" />
+                    {copy.theme.lightLabel}
                   </>
                 ) : (
                   <>
                     <Moon className="w-4 h-4 text-[#1A4B78]" aria-hidden="true" />
-                    Dark
+                    {copy.theme.darkLabel}
                   </>
                 )}
               </button>
@@ -197,59 +199,59 @@ export function ProfileView({
           <div className="grid grid-cols-3 gap-4 sm:gap-5">
             <div className="neu-raised rounded-[24px] p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="text-xs font-medium text-[#4A5A75] dark:text-[#9AA8C1]">
-                  Streak
+                <span className="text-xs font-medium text-[#4A5A75] dark:text-[#B9A67E]">
+                  {copy.profile.streak}
                 </span>
-                <Flame className="w-4 h-4 text-[#B07C22] dark:text-[#DFB15B] shrink-0" aria-hidden="true" />
+                <Flame className="w-4 h-4 text-[#B07C22] dark:text-[#E5B85B] shrink-0" aria-hidden="true" />
               </div>
-              <p className="text-2xl sm:text-3xl font-semibold lining-nums tabular-nums text-[#162238] dark:text-[#EEF1F7] leading-none">
+              <p className="text-2xl sm:text-3xl font-semibold lining-nums tabular-nums text-[#162238] dark:text-[#FAF2DF] leading-none">
                 {currentStreak}
               </p>
-              <p className="mt-1.5 text-[11px] sm:text-xs text-[#4A5A75] dark:text-[#9AA8C1] tabular-nums">
-                Best {longestStreak} days
+              <p className="mt-1.5 text-[11px] sm:text-xs text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">
+                {formatTemplate(copy.profile.bestDays, { n: longestStreak })}
               </p>
             </div>
 
             <div className="neu-raised rounded-[24px] p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="text-xs font-medium text-[#4A5A75] dark:text-[#9AA8C1]">
-                  Read
+                <span className="text-xs font-medium text-[#4A5A75] dark:text-[#B9A67E]">
+                  {copy.profile.read}
                 </span>
-                <CheckCircle2 className="w-4 h-4 text-[#1A4B78] dark:text-[#7FB8EE] shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="w-4 h-4 text-[#1A4B78] dark:text-[#E5B85B] shrink-0" aria-hidden="true" />
               </div>
-              <p className="text-2xl sm:text-3xl font-semibold lining-nums tabular-nums text-[#162238] dark:text-[#EEF1F7] leading-none">
+              <p className="text-2xl sm:text-3xl font-semibold lining-nums tabular-nums text-[#162238] dark:text-[#FAF2DF] leading-none">
                 {totalProgress.read}
               </p>
-              <p className="mt-1.5 text-[11px] sm:text-xs text-[#4A5A75] dark:text-[#9AA8C1] tabular-nums">
-                of {totalProgress.total} shlokas
+              <p className="mt-1.5 text-[11px] sm:text-xs text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">
+                {formatTemplate(copy.profile.ofShlokas, { n: totalProgress.total })}
               </p>
             </div>
 
             <div className="neu-raised rounded-[24px] p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="text-xs font-medium text-[#4A5A75] dark:text-[#9AA8C1]">
-                  Saved
+                <span className="text-xs font-medium text-[#4A5A75] dark:text-[#B9A67E]">
+                  {copy.profile.saved}
                 </span>
                 <Bookmark className="w-4 h-4 text-[#19633B] dark:text-[#7BE0A8] shrink-0" aria-hidden="true" />
               </div>
-              <p className="text-2xl sm:text-3xl font-semibold lining-nums tabular-nums text-[#162238] dark:text-[#EEF1F7] leading-none">
+              <p className="text-2xl sm:text-3xl font-semibold lining-nums tabular-nums text-[#162238] dark:text-[#FAF2DF] leading-none">
                 {bookmarksCount}
               </p>
-              <p className="mt-1.5 text-[11px] sm:text-xs text-[#4A5A75] dark:text-[#9AA8C1]">
-                Bookmarks
+              <p className="mt-1.5 text-[11px] sm:text-xs text-[#4A5A75] dark:text-[#B9A67E]">
+                {copy.profile.bookmarks}
               </p>
             </div>
           </div>
 
           {/* Overall Progress Dial + 18 Chapter Bars */}
           <section className="neu-raised-lg rounded-[28px] p-6 sm:p-7">
-            <div className="flex items-center gap-5 pb-6 mb-6 border-b border-[#162238]/10 dark:border-white/10">
+            <div className="flex items-center gap-5 pb-6 mb-6 border-b border-[#162238]/10 dark:border-[#E5B85B]/16">
               <div className="neu-inset w-[112px] h-[112px] rounded-full flex items-center justify-center shrink-0">
                 <svg width="102" height="102" viewBox="0 0 108 108" aria-hidden="true">
                   <defs>
                     <linearGradient id="neuRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor={darkMode ? '#DFB15B' : '#1A4B78'} />
-                      <stop offset="100%" stopColor={darkMode ? '#7FB8EE' : '#3C7EC0'} />
+                      <stop offset="0%" stopColor={darkMode ? '#E5B85B' : '#1A4B78'} />
+                      <stop offset="100%" stopColor={darkMode ? '#E5B85B' : '#3C7EC0'} />
                     </linearGradient>
                   </defs>
                   <circle
@@ -259,7 +261,7 @@ export function ProfileView({
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="7.5"
-                    className="text-[#1A4B78]/12 dark:text-white/10"
+                    className="text-[#1A4B78]/12 dark:text-[#E5B85B]/14"
                   />
                   <motion.circle
                     cx="54"
@@ -279,18 +281,18 @@ export function ProfileView({
                     x="54"
                     y="59"
                     textAnchor="middle"
-                    className="fill-[#162238] dark:fill-[#EEF1F7] text-lg font-semibold tabular-nums"
+                    className="fill-[#162238] dark:fill-[#FAF2DF] text-lg font-semibold tabular-nums"
                   >
                     {totalProgress.percent}%
                   </text>
                 </svg>
               </div>
               <div>
-                <h2 className="font-display text-2xl font-semibold text-[#162238] dark:text-[#EEF1F7]">
-                  Journey Across 18 Chapters
+                <h2 className="font-display text-xl sm:text-[22px] font-bold text-[#162238] dark:text-[#FAF2DF]">
+                  {copy.profile.journeyTitle}
                 </h2>
-                <p className="mt-1 text-sm text-[#4A5A75] dark:text-[#9AA8C1] tabular-nums">
-                  {totalProgress.read} completed · {totalProgress.total - totalProgress.read} remaining
+                <p className="mt-1 text-sm text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">
+                  {totalProgress.read} {copy.profile.completedWord} · {totalProgress.total - totalProgress.read} {copy.profile.remainingWord}
                 </p>
               </div>
             </div>
@@ -298,6 +300,7 @@ export function ProfileView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-4">
               {GITA_CHAPTERS.map((ch) => {
                 const prog = calculateChapterProgress(ch.number, readVerseIds);
+                const loc = getLocalizedChapter(ch.number, language);
                 return (
                   <button
                     key={ch.number}
@@ -306,10 +309,10 @@ export function ProfileView({
                     className="text-left group cursor-pointer"
                   >
                     <div className="flex items-baseline justify-between gap-2 text-xs mb-1.5">
-                      <span className="font-medium text-[#162238] dark:text-[#EEF1F7] group-hover:text-[#1A4B78] dark:group-hover:text-[#DFB15B] transition-colors truncate">
-                        {ch.number}. {ch.englishName}
+                      <span className="font-medium text-[#162238] dark:text-[#FAF2DF] group-hover:text-[#1A4B78] dark:group-hover:text-[#E5B85B] transition-colors truncate">
+                        {ch.number}. {loc.name}
                       </span>
-                      <span className="tabular-nums text-[#4A5A75] dark:text-[#9AA8C1] shrink-0">
+                      <span className="tabular-nums text-[#4A5A75] dark:text-[#B9A67E] shrink-0">
                         {prog.read}/{ch.verseCount}
                       </span>
                     </div>
@@ -318,7 +321,7 @@ export function ProfileView({
                         initial={{ width: 0 }}
                         animate={{ width: `${prog.percent}%` }}
                         transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                        className={`h-full rounded-full bg-gradient-to-r from-[#1A4B78] to-[#3B79B3] dark:from-[#C7933E] dark:to-[#F0CA7B] ${
+                        className={`h-full rounded-full bg-gradient-to-r from-[#1A4B78] to-[#3B79B3] dark:from-[#C6902E] dark:to-[#F2CE7A] ${
                           prog.read > 0 ? 'min-w-[8px]' : ''
                         }`}
                       />

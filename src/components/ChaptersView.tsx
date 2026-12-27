@@ -7,12 +7,19 @@ import {
   calculateChapterProgress,
   getVerseId,
   isValidChapterVerse,
-  TOTAL_GITA_VERSES,
+  type LanguageCode,
 } from '../utils/gitaLogic';
+import {
+  formatTemplate,
+  getLocalizedChapter,
+  getLocalizedScene,
+  getUiCopy,
+} from '../data/i18n';
 
 interface ChaptersViewProps {
   activeChapter: number;
   activeVerse: number;
+  language: LanguageCode;
   readVerseIds: ReadonlySet<string>;
   bookmarkedIds: ReadonlySet<string>;
   onSelectVerse: (chapter: number, verse: number) => void;
@@ -32,7 +39,7 @@ function MiniProgressRing({ percent }: { percent: number }) {
           fill="none"
           stroke="currentColor"
           strokeWidth="2.4"
-          className="text-[#1A4B78]/14 dark:text-white/10"
+          className="text-[#1A4B78]/14 dark:text-[#E5B85B]/14"
         />
         <circle
           cx="14"
@@ -45,7 +52,7 @@ function MiniProgressRing({ percent }: { percent: number }) {
           strokeDasharray={c}
           strokeDashoffset={offset}
           transform="rotate(-90 14 14)"
-          className="text-[#1A4B78] dark:text-[#DFB15B] transition-all duration-500"
+          className="text-[#1A4B78] dark:text-[#E5B85B] transition-all duration-500"
         />
       </svg>
     </div>
@@ -55,6 +62,7 @@ function MiniProgressRing({ percent }: { percent: number }) {
 export function ChaptersView({
   activeChapter,
   activeVerse,
+  language,
   readVerseIds,
   bookmarkedIds,
   onSelectVerse,
@@ -62,31 +70,36 @@ export function ChaptersView({
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [jumpError, setJumpError] = useState<string | null>(null);
+  const copy = getUiCopy(language);
 
   const filteredChapters = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return GITA_CHAPTERS;
-    return GITA_CHAPTERS.filter(
-      (ch) =>
+    return GITA_CHAPTERS.filter((ch) => {
+      const loc = getLocalizedChapter(ch.number, language);
+      return (
         String(ch.number) === q ||
         ch.englishName.toLowerCase().includes(q) ||
         ch.transliteration.toLowerCase().includes(q) ||
         ch.yogaLabel.toLowerCase().includes(q) ||
-        ch.sanskritName.includes(q),
-    );
-  }, [query]);
+        ch.sanskritName.includes(q) ||
+        loc.name.toLowerCase().includes(q) ||
+        loc.yogaLabel.toLowerCase().includes(q)
+      );
+    });
+  }, [query, language]);
 
   const handleJumpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const match = query.trim().match(/^(\d{1,2})\s*[.:,\s]\s*(\d{1,2})$/);
     if (!match) {
-      setJumpError('Enter chapter.verse like 2.47 or 18.66');
+      setJumpError(copy.chapters.jumpFormatError);
       return;
     }
     const ch = Number(match[1]);
     const v = Number(match[2]);
     if (!isValidChapterVerse(ch, v)) {
-      setJumpError(`Verse ${ch}.${v} is outside canonical chapter bounds.`);
+      setJumpError(formatTemplate(copy.chapters.jumpBoundsError, { ref: `${ch}.${v}` }));
       return;
     }
     setJumpError(null);
@@ -95,8 +108,10 @@ export function ChaptersView({
 
   if (selectedChapter !== null) {
     const meta = GITA_CHAPTERS[selectedChapter - 1];
+    const loc = getLocalizedChapter(selectedChapter, language);
     const progress = calculateChapterProgress(selectedChapter, readVerseIds);
     const scene = SCENE_ASSETS[meta.defaultScene];
+    const sceneText = getLocalizedScene(meta.defaultScene, language);
     const verses = Array.from({ length: meta.verseCount }, (_, i) => i + 1);
 
     return (
@@ -110,10 +125,10 @@ export function ChaptersView({
         <button
           type="button"
           onClick={() => setSelectedChapter(null)}
-          className="neu-btn inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl text-sm font-medium text-[#1A4B78] dark:text-[#DFB15B] mb-6 cursor-pointer"
+          className="neu-btn inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl text-sm font-medium text-[#1A4B78] dark:text-[#E5B85B] mb-6 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          All 18 chapters
+          {copy.chapters.backAll}
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch mb-8">
@@ -121,33 +136,33 @@ export function ChaptersView({
             <div className="neu-inset relative w-full h-full overflow-hidden rounded-[20px] aspect-[4/3] md:aspect-auto">
               <img
                 src={scene.src}
-                alt={scene.title}
+                alt={sceneText.title}
                 referrerPolicy="no-referrer"
                 className={`w-full h-full object-cover ${scene.scaleClass}`}
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#080C15]/75 via-transparent to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-[#050402]/75 via-transparent to-transparent"
               />
               <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-xs text-white/95">
-                <span className="tabular-nums font-medium">Adhyaya {meta.number}</span>
-                <span className="tabular-nums">{meta.verseCount} shlokas</span>
+                <span className="tabular-nums font-medium">{copy.reader.adhyayaLabel} {meta.number}</span>
+                <span className="tabular-nums">{meta.verseCount} {copy.chapters.versesWord}</span>
               </div>
             </div>
           </div>
 
           <div className="md:col-span-7 neu-raised-lg rounded-[28px] p-6 sm:p-8 flex flex-col justify-center">
-            <p className="text-xs text-[#4A5A75] dark:text-[#9AA8C1] tabular-nums">
-              Adhyaya {meta.number} · {meta.verseCount} shlokas · {progress.read} read
+            <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">
+              {copy.reader.adhyayaLabel} {meta.number} · {meta.verseCount} {copy.chapters.versesWord} · {progress.read} {copy.chapters.readRatioSuffix}
             </p>
-            <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-semibold text-[#162238] dark:text-[#EEF1F7]">
-              {meta.englishName}
+            <h1 className="mt-1.5 font-display text-2xl sm:text-[30px] font-bold leading-tight text-[#162238] dark:text-[#FAF2DF]">
+              {loc.name}
             </h1>
-            <p className="mt-1 font-sanskrit text-base text-[#1A4B78] dark:text-[#DFB15B]">
-              {meta.sanskritName} · {meta.transliteration}
+            <p className="mt-1 text-sm text-[#1A4B78] dark:text-[#E5B85B]">
+              {loc.yogaLabel}
             </p>
-            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#4A5A75] dark:text-[#C5CFE0] max-w-[62ch]">
-              {meta.summary}
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#4A5A75] dark:text-[#E6D6B4] max-w-[62ch]">
+              {loc.summary}
             </p>
             <div className="mt-6">
               <div className="h-2.5 w-full rounded-full neu-inset-sm overflow-hidden">
@@ -155,20 +170,20 @@ export function ChaptersView({
                   initial={{ width: 0 }}
                   animate={{ width: `${progress.percent}%` }}
                   transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                  className={`h-full rounded-full bg-gradient-to-r from-[#1A4B78] to-[#3B79B3] dark:from-[#C7933E] dark:to-[#F0CA7B] ${
+                  className={`h-full rounded-full bg-gradient-to-r from-[#1A4B78] to-[#3B79B3] dark:from-[#C6902E] dark:to-[#F2CE7A] ${
                     progress.read > 0 ? 'min-w-[8px]' : ''
                   }`}
                 />
               </div>
-              <p className="mt-2 text-xs tabular-nums text-[#4A5A75] dark:text-[#9AA8C1]">
-                {progress.percent}% completed
+              <p className="mt-2 text-xs tabular-nums text-[#4A5A75] dark:text-[#B9A67E]">
+                {progress.percent}% {copy.chapters.completedSuffix}
               </p>
             </div>
           </div>
         </div>
 
-        <h2 className="font-display text-2xl font-semibold text-[#162238] dark:text-[#EEF1F7] mb-5">
-          All {meta.verseCount} Shlokas
+        <h2 className="font-display text-xl sm:text-[22px] font-bold text-[#162238] dark:text-[#FAF2DF] mb-5">
+          {formatTemplate(copy.chapters.allShlokasHeading, { n: meta.verseCount })}
         </h2>
 
         <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-3.5">
@@ -191,7 +206,7 @@ export function ChaptersView({
                     ? 'neu-btn-accent'
                     : isVerseRead
                       ? 'neu-inset text-[#19633B] dark:text-[#7BE0A8]'
-                      : 'neu-btn text-[#162238] dark:text-[#EEF1F7]'
+                      : 'neu-btn text-[#162238] dark:text-[#FAF2DF]'
                 }`}
               >
                 <span>{vNum}</span>
@@ -213,21 +228,21 @@ export function ChaptersView({
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28 lg:pb-14">
       <div className="neu-raised rounded-[26px] p-5 sm:p-6 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs text-[#4A5A75] dark:text-[#9AA8C1] tabular-nums">
-            18 Adhyayas · {TOTAL_GITA_VERSES} Shlokas
+          <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">
+            {copy.chapters.eyebrow}
           </p>
-          <h1 className="mt-1 font-display text-3xl sm:text-4xl font-semibold text-[#162238] dark:text-[#EEF1F7]">
-            All 18 Chapters
+          <h1 className="mt-1 font-display text-2xl sm:text-[30px] font-bold leading-tight text-[#162238] dark:text-[#FAF2DF]">
+            {copy.chapters.title}
           </h1>
         </div>
 
-        <form onSubmit={handleJumpSubmit} className="w-full sm:w-80">
+        <form onSubmit={handleJumpSubmit} className="w-full sm:w-96 shrink-0">
           <label htmlFor="chapter-search" className="sr-only">
-            Search chapters or jump to chapter.verse
+            {copy.chapters.searchPlaceholder}
           </label>
           <div className="relative flex items-center">
             <Search
-              className="w-4 h-4 text-[#4A5A75] dark:text-[#9AA8C1] absolute left-4 pointer-events-none"
+              className="w-4 h-4 text-[#4A5A75] dark:text-[#B9A67E] absolute left-4 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -238,8 +253,8 @@ export function ChaptersView({
                 setQuery(e.target.value);
                 setJumpError(null);
               }}
-              placeholder="Search chapter or jump (e.g. 2.47)"
-              className="neu-input w-full min-h-[46px] pl-11 pr-4 rounded-2xl text-sm text-[#162238] dark:text-[#EEF1F7] placeholder:text-[#667691] dark:placeholder:text-[#7E8DA9]"
+              placeholder={copy.chapters.searchPlaceholder}
+              className="neu-input w-full min-h-[46px] pl-11 pr-4 rounded-2xl text-sm text-[#162238] dark:text-[#FAF2DF] placeholder:text-[#667691] dark:placeholder:text-[#8C7C5C]"
             />
           </div>
           {jumpError && (
@@ -250,18 +265,20 @@ export function ChaptersView({
 
       {filteredChapters.length === 0 ? (
         <div className="neu-raised rounded-[28px] p-10 text-center">
-          <p className="font-display text-2xl text-[#162238] dark:text-[#EEF1F7]">
-            No matching chapter
+          <p className="font-display text-2xl text-[#162238] dark:text-[#FAF2DF]">
+            {copy.chapters.noMatchTitle}
           </p>
-          <p className="mt-2 text-sm text-[#4A5A75] dark:text-[#9AA8C1]">
-            Try searching by chapter number (1–18), title, or press Enter with a verse like 11.32.
+          <p className="mt-2 text-sm text-[#4A5A75] dark:text-[#B9A67E]">
+            {copy.chapters.noMatchSub}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
           {filteredChapters.map((ch, index) => {
+            const loc = getLocalizedChapter(ch.number, language);
             const progress = calculateChapterProgress(ch.number, readVerseIds);
             const scene = SCENE_ASSETS[ch.defaultScene];
+            const sceneText = getLocalizedScene(ch.defaultScene, language);
 
             return (
               <motion.button
@@ -279,43 +296,43 @@ export function ChaptersView({
                 onClick={() => setSelectedChapter(ch.number)}
                 className="group neu-raised text-left rounded-[26px] p-3 cursor-pointer flex flex-col"
               >
-                <div className="neu-inset relative aspect-[16/9] w-full overflow-hidden rounded-[18px] bg-[#101828]">
+                <div className="neu-inset relative aspect-[16/9] w-full overflow-hidden rounded-[18px] bg-[#0B0A07]">
                   <img
                     src={scene.src}
-                    alt={`${scene.title} for Chapter ${ch.number}`}
+                    alt={`${sceneText.title} — ${copy.reader.chapterLabel} ${ch.number}`}
                     referrerPolicy="no-referrer"
                     className={`w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500 ease-out ${scene.scaleClass}`}
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#080C15]/82 via-[#080C15]/12 to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-[#050402]/82 via-[#050402]/12 to-transparent"
                   />
                   <span className="absolute bottom-2.5 left-3.5 text-xs font-medium text-white/95 tabular-nums">
-                    Chapter {ch.number} · {ch.verseCount} verses
+                    {copy.reader.chapterLabel} {ch.number} · {ch.verseCount} {copy.chapters.versesWord}
                   </span>
                 </div>
 
                 <div className="px-2 pt-4 pb-1.5 flex-1 flex flex-col">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="font-sanskrit text-sm text-[#1A4B78] dark:text-[#DFB15B]">
-                        {ch.sanskritName}
+                      <p className="text-xs font-medium text-[#1A4B78] dark:text-[#E5B85B]">
+                        {language === 'en' ? ch.sanskritName : loc.yogaLabel}
                       </p>
-                      <h2 className="mt-0.5 font-display text-[21px] font-semibold text-[#162238] dark:text-[#EEF1F7] leading-snug line-clamp-1">
-                        {ch.englishName}
+                      <h2 className="mt-0.5 font-display text-[17px] font-bold text-[#162238] dark:text-[#FAF2DF] leading-snug line-clamp-2">
+                        {loc.name}
                       </h2>
                     </div>
                     <MiniProgressRing percent={progress.percent} />
                   </div>
 
-                  <p className="mt-2 text-xs leading-relaxed text-[#4A5A75] dark:text-[#9AA8C1] line-clamp-2 flex-1">
-                    {ch.summary}
+                  <p className="mt-2 text-xs leading-relaxed text-[#4A5A75] dark:text-[#B9A67E] line-clamp-2 flex-1">
+                    {loc.summary}
                   </p>
 
-                  <div className="mt-4 pt-3 border-t border-[#162238]/8 dark:border-white/8 flex items-center justify-between text-xs text-[#4A5A75] dark:text-[#9AA8C1] tabular-nums">
-                    <span>{ch.yogaLabel}</span>
-                    <span>
-                      {progress.read}/{ch.verseCount} read
+                  <div className="mt-4 pt-3 border-t border-[#162238]/8 dark:border-[#E5B85B]/14 flex items-center justify-between text-xs text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">
+                    <span className="truncate pr-2">{loc.yogaLabel}</span>
+                    <span className="shrink-0">
+                      {progress.read}/{ch.verseCount} {copy.chapters.readRatioSuffix}
                     </span>
                   </div>
                 </div>

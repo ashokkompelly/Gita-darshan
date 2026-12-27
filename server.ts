@@ -2,6 +2,7 @@ import express, { type Request, type Response } from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import {
@@ -42,27 +43,151 @@ interface CachedSloka {
   language: LanguageCode;
 }
 
-const slokaCache = new Map<string, CachedSloka>();
-const audioCache = new Map<string, { mimeType: string; audioBase64: string }>();
-const MAX_AUDIO_CACHE = 40;
+interface CachedAudioPayload {
+  mimeType: string;
+  audioBase64: string;
+}
 
-function extractErrorDetails(err: unknown): { status: number; message: string } {
+const slokaCache = new Map<string, CachedSloka>();
+const SLOKA_DISK_DIR = path.resolve(process.cwd(), '.cache', 'sloka-json');
+const audioCache = new Map<string, CachedAudioPayload>();
+const inFlightAudio = new Map<string, Promise<CachedAudioPayload>>();
+const MAX_AUDIO_CACHE = 80;
+const AUDIO_DISK_DIR = path.resolve(process.cwd(), '.cache', 'tts-audio');
+const RPM_LIMIT = 2; // Stay safely under Gemini Free Tier's 3 req/min limit
+const RPM_WINDOW_MS = 60_000;
+const recentTtsTimestamps: number[] = [];
+let ttsCooldownUntil = 0;
+
+function readDiskSloka(cacheKey: string): CachedSloka | null {
+  try {
+    const filePath = path.join(SLOKA_DISK_DIR, `${hashAudioKey(cacheKey)}.json`);
+    if (!fs.existsSync(filePath)) return null;
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as CachedSloka;
+    if (!parsed?.sanskrit || !parsed?.meaning) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeDiskSloka(cacheKey: string, payload: CachedSloka): void {
+  try {
+    if (!fs.existsSync(SLOKA_DISK_DIR)) {
+      fs.mkdirSync(SLOKA_DISK_DIR, { recursive: true });
+    }
+    const filePath = path.join(SLOKA_DISK_DIR, `${hashAudioKey(cacheKey)}.json`);
+    fs.writeFileSync(filePath, JSON.stringify(payload), 'utf8');
+  } catch {
+    // Disk caching is best-effort
+  }
+}
+
+const SCRIPT_INSTRUCTIONS: Record<LanguageCode, string> = {
+  en: 'standard IAST Roman transliteration with diacritics',
+  hi: 'clear Devanagari script (Hindi reader pronunciation)',
+  te: 'authentic Telugu script (తెలుగు లిపి) phonetic rendering of the Sanskrit verse',
+  ta: 'authentic Tamil script (தமிழ் எழுத்து) phonetic rendering of the Sanskrit verse',
+  kn: 'authentic Kannada script (ಕನ್ನಡ ಲಿಪಿ) phonetic rendering of the Sanskrit verse',
+  ml: 'authentic Malayalam script (മലയാളം ലിപി) phonetic rendering of the Sanskrit verse',
+  bn: 'authentic Bengali script (বাংলা লিপি) phonetic rendering of the Sanskrit verse',
+  es: 'clear phonetic Latin/Spanish transliteration readable by a Spanish speaker',
+};
+
+function ensureAudioCacheDir(): void {
+  try {
+    if (!fs.existsSync(AUDIO_DISK_DIR)) {
+      fs.mkdirSync(AUDIO_DISK_DIR, { recursive: true });
+    }
+  } catch {
+    // Disk caching is best-effort
+  }
+}
+
+function hashAudioKey(key: string): string {
+  return crypto.createHash('sha256').update(key).digest('hex').slice(0, 32);
+}
+
+function readDiskAudio(hash: string): CachedAudioPayload | null {
+  try {
+    const filePath = path.join(AUDIO_DISK_DIR, `${hash}.wav`);
+    if (!fs.existsSync(filePath)) return null;
+    const buf = fs.readFileSync(filePath);
+    if (!buf.length) return null;
+    return { mimeType: 'audio/wav', audioBase64: buf.toString('base64') };
+  } catch {
+    return null;
+  }
+}
+
+function writeDiskAudio(hash: string, payload: CachedAudioPayload): void {
+  try {
+    ensureAudioCacheDir();
+    const filePath = path.join(AUDIO_DISK_DIR, `${hash}.wav`);
+    fs.writeFileSync(filePath, Buffer.from(payload.audioBase64, 'base64'));
+  } catch {
+    // Disk caching is best-effort
+  }
+}
+
+function setMemoryAudioCache(hash: string, payload: CachedAudioPayload): void {
+  if (audioCache.size >= MAX_AUDIO_CACHE) {
+    const firstKey = audioCache.keys().next().value;
+    if (firstKey) audioCache.delete(firstKey);
+  }
+  audioCache.set(hash, payload);
+}
+
+function parseRetryDelayMs(errText: string): number {
+  const match = errText.match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?/i);
+  if (match) {
+    const h = Number(match[1] || 0);
+    const m = Number(match[2] || 0);
+    const s = Number(match[3] || 0);
+    const total = (h * 3600 + m * 60 + s) * 1000;
+    if (total > 0) {
+      return Math.min(Math.max(total, 15_000), 2 * 60 * 60 * 1000);
+    }
+  }
+  if (errText.toLowerCase().includes('per day')) {
+    return 15 * 60 * 1000;
+  }
+  return 60_000;
+}
+
+function formatRetryWait(ms: number): string {
+  const secs = Math.max(1, Math.ceil(ms / 1000));
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.ceil(secs / 60);
+  return `${mins}m`;
+}
+
+function extractErrorDetails(err: unknown): { status: number; message: string; raw: string } {
   const msg = err instanceof Error ? err.message : String(err);
   if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED') || msg.includes('403')) {
     return {
       status: 503,
       message: 'API key is missing or unauthorized. Please check Settings > Secrets.',
+      raw: msg,
     };
   }
-  if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+  if (
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.includes('429') ||
+    msg.toLowerCase().includes('rate limit') ||
+    msg.toLowerCase().includes('too_many_requests')
+  ) {
     return {
       status: 429,
-      message: 'Daily usage limit reached right now. Please try again shortly.',
+      message: 'Studio audio limit reached. Playing with device voice.',
+      raw: msg,
     };
   }
   return {
     status: 502,
     message: 'Unable to reach scripture service right now. Please retry.',
+    raw: msg,
   };
 }
 
@@ -89,10 +214,16 @@ app.post('/api/gita/sloka', async (req: Request, res: Response) => {
       return;
     }
 
-    const cacheKey = `${chapter}_${verse}_${rawLang}`;
+    const cacheKey = `v2_${chapter}_${verse}_${rawLang}`;
     const cached = slokaCache.get(cacheKey);
     if (cached) {
       res.json(cached);
+      return;
+    }
+    const diskCached = readDiskSloka(cacheKey);
+    if (diskCached) {
+      slokaCache.set(cacheKey, diskCached);
+      res.json(diskCached);
       return;
     }
 
@@ -104,16 +235,19 @@ app.post('/api/gita/sloka', async (req: Request, res: Response) => {
     }
 
     const langMeta = getLanguageMeta(rawLang);
+    const scriptHint = SCRIPT_INSTRUCTIONS[rawLang];
     const translateHint = existingSanskrit
-      ? `Use this exact Sanskrit shloka:\n${existingSanskrit}`
-      : `Provide the authentic traditional Sanskrit Devanagari text and IAST transliteration for Bhagavad Gita Chapter ${chapter}, Verse ${verse}.`;
+      ? `Use this exact original Sanskrit shloka (preserve it character-for-character in "sanskrit"):\n${existingSanskrit}`
+      : `Provide the authentic traditional Sanskrit Devanagari text for Bhagavad Gita Chapter ${chapter}, Verse ${verse} in "sanskrit".`;
 
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction:
-        'You are a reverent, scholarly Bhagavad Gita pandit and translator. Always return faithful, accurate canonical text in Devanagari with verse danda punctuation, accurate IAST transliteration, concise word meanings in English, and a warm, lucid translation plus a brief practical reflection in the requested language. Do not invent commentary unrelated to the verse.',
+        'You are a reverent, scholarly Bhagavad Gita pandit and translator. Preserve the "sanskrit" field strictly in authentic Devanagari with verse danda punctuation. Write EVERY OTHER field ("speaker", "transliteration", every item in "wordMeanings", "meaning", and "reflection") accurately in the requested target language and script. Do not leave English or Roman script in any localized field when another language is requested.',
       input: `Bhagavad Gita Chapter ${chapter}, Verse ${verse}.
-Target language for "meaning" and "reflection": ${langMeta.name} (${langMeta.nativeName}).
+Target language: ${langMeta.name} (${langMeta.nativeName}).
+For "transliteration", write the pronunciation of the Sanskrit shloka using ${scriptHint} with matching line breaks.
+For "speaker", "wordMeanings" (both "word" in the target script and "meaning" in ${langMeta.name}), "meaning", and "reflection", write exclusively in ${langMeta.name} (${langMeta.nativeName}).
 ${translateHint}
 Return JSON matching the requested schema.`,
       generation_config: { thinking_level: 'low' },
@@ -126,27 +260,33 @@ Return JSON matching the requested schema.`,
           properties: {
             speaker: {
               type: 'string',
-              description: 'Speaker name such as Sri Krishna, Arjuna, Sanjaya, or Dhritarashtra.',
+              description: `Speaker name written in ${langMeta.name} (${langMeta.nativeName}), e.g. Sri Krishna, Arjuna, Sanjaya, or Dhritarashtra.`,
             },
             sanskrit: {
               type: 'string',
-              description: 'Authentic Devanagari Sanskrit verse with line breaks.',
+              description: 'Original authentic Devanagari Sanskrit verse with line breaks. Always Devanagari.',
             },
             transliteration: {
               type: 'string',
-              description: 'IAST transliteration with line breaks.',
+              description: `Pronunciation guide of the Sanskrit verse written in ${scriptHint} with line breaks.`,
             },
             wordMeanings: {
               type: 'array',
               items: {
                 type: 'object',
                 properties: {
-                  word: { type: 'string' },
-                  meaning: { type: 'string' },
+                  word: {
+                    type: 'string',
+                    description: `Key Sanskrit word written phonetically in ${scriptHint}.`,
+                  },
+                  meaning: {
+                    type: 'string',
+                    description: `Concise meaning of that word written in ${langMeta.name} (${langMeta.nativeName}).`,
+                  },
                 },
                 required: ['word', 'meaning'],
               },
-              description: '4 to 6 key Sanskrit words with short meanings in English.',
+              description: `4 to 6 key Sanskrit words with short meanings written in ${langMeta.name} (${langMeta.nativeName}).`,
             },
             meaning: {
               type: 'string',
@@ -195,6 +335,7 @@ Return JSON matching the requested schema.`,
     };
 
     slokaCache.set(cacheKey, result);
+    writeDiskSloka(cacheKey, result);
     res.json(result);
   } catch (err) {
     console.error('Sloka API error:', err);
@@ -233,76 +374,141 @@ app.post('/api/gita/audio', async (req: Request, res: Response) => {
       return;
     }
 
-    const cacheKey = `${chapter}_${verse}_${mode}_${rawLang}_${text.length}_${text.slice(0, 32)}_${text.slice(-24)}`;
-    const cached = audioCache.get(cacheKey);
-    if (cached) {
-      res.json(cached);
+    // Sanskrit recitation uses the same voice/language regardless of selected meaning language,
+    // so sharing one canonical cache key prevents redundant Free Tier API calls.
+    const cacheScope = mode === 'sanskrit' ? `sanskrit_${chapter}_${verse}` : `meaning_${chapter}_${verse}_${rawLang}`;
+    const cacheHash = hashAudioKey(`${cacheScope}_${text}`);
+
+    const memHit = audioCache.get(cacheHash);
+    if (memHit) {
+      res.json(memHit);
+      return;
+    }
+
+    const diskHit = readDiskAudio(cacheHash);
+    if (diskHit) {
+      setMemoryAudioCache(cacheHash, diskHit);
+      res.json(diskHit);
       return;
     }
 
     if (!process.env.GEMINI_API_KEY) {
-      res.status(503).json({
-        error: 'Audio recitation service is not configured. Please check Settings > Secrets.',
+      res.json({
+        fallback: 'device',
+        reason: 'Using device voice (studio audio not configured).',
+        retryAfterSeconds: 300,
       });
       return;
     }
 
+    // Circuit breaker: skip upstream calls during cooldown so zero 429 errors fire
+    const now = Date.now();
+    if (now < ttsCooldownUntil) {
+      const remainingMs = ttsCooldownUntil - now;
+      res.json({
+        fallback: 'device',
+        reason: `Playing with device voice · studio audio resets in ~${formatRetryWait(remainingMs)}`,
+        retryAfterSeconds: Math.ceil(remainingMs / 1000),
+      });
+      return;
+    }
+
+    // Share any identical in-flight synthesis request
+    const pending = inFlightAudio.get(cacheHash);
+    if (pending) {
+      const payload = await pending;
+      res.json(payload);
+      return;
+    }
+
+    // Proactive rolling-window spacing to stay under Free Tier 3 req/min limit
+    while (recentTtsTimestamps.length && now - recentTtsTimestamps[0] > RPM_WINDOW_MS) {
+      recentTtsTimestamps.shift();
+    }
+    if (recentTtsTimestamps.length >= RPM_LIMIT) {
+      const waitMs = Math.max(5_000, RPM_WINDOW_MS - (now - recentTtsTimestamps[0]));
+      res.json({
+        fallback: 'device',
+        reason: `Playing with device voice · studio audio ready in ~${formatRetryWait(waitMs)}`,
+        retryAfterSeconds: Math.ceil(waitMs / 1000),
+      });
+      return;
+    }
+
+    recentTtsTimestamps.push(now);
     const langMeta = getLanguageMeta(rawLang);
     const speechStyle =
       mode === 'sanskrit'
         ? 'Calm, reverent, measured Sanskrit shloka recitation with gentle rhythmic pauses and serene temple warmth'
         : `Warm, calm, articulate spiritual narrator speaking clearly in ${langMeta.name} with peaceful pacing`;
 
-    const interaction = await audioAi.interactions.create({
-      model: 'gemini-3.8-flash-lite-tts',
-      input: [
-        {
-          type: 'text',
-          text,
-          annotations: [
+    const synthesizePromise = (async (): Promise<CachedAudioPayload> => {
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.8-flash-lite-tts',
+        input: [
+          {
+            type: 'text',
+            text,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style: speechStyle,
+              },
+            ],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [
             {
-              type: 'speech_metadata',
-              style: speechStyle,
+              language: mode === 'sanskrit' ? 'hi-IN' : langMeta.speechLocale,
+              voice: mode === 'sanskrit' ? 'Charon' : langMeta.voice,
             },
           ],
         },
-      ],
-      response_format: { type: 'audio' },
-      generation_config: {
-        speech_config: [
-          {
-            language: mode === 'sanskrit' ? 'hi-IN' : langMeta.speechLocale,
-            voice: mode === 'sanskrit' ? 'Charon' : langMeta.voice,
-          },
-        ],
-      },
-      store: false,
-    });
+        store: false,
+      });
 
-    const audio = interaction.output_audio;
-    if (!audio?.data) {
-      res.status(502).json({ error: 'Audio recitation could not be synthesized. Please retry.' });
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        throw new Error('EMPTY_AUDIO_RESPONSE');
+      }
+
+      const payload: CachedAudioPayload = {
+        mimeType: audio.mime_type || 'audio/wav',
+        audioBase64: audio.data,
+      };
+      setMemoryAudioCache(cacheHash, payload);
+      writeDiskAudio(cacheHash, payload);
+      return payload;
+    })();
+
+    inFlightAudio.set(cacheHash, synthesizePromise);
+    try {
+      const payload = await synthesizePromise;
+      res.json(payload);
+    } finally {
+      inFlightAudio.delete(cacheHash);
+    }
+  } catch (err) {
+    const { status, raw } = extractErrorDetails(err);
+    if (status === 429) {
+      const delayMs = parseRetryDelayMs(raw);
+      ttsCooldownUntil = Date.now() + delayMs;
+      console.warn(`Studio TTS rate-limited; falling back to device voice for ${formatRetryWait(delayMs)}.`);
+      res.json({
+        fallback: 'device',
+        reason: `Playing with device voice · studio audio resets in ~${formatRetryWait(delayMs)}`,
+        retryAfterSeconds: Math.ceil(delayMs / 1000),
+      });
       return;
     }
-
-    const payload = {
-      mimeType: audio.mime_type || 'audio/wav',
-      audioBase64: audio.data,
-    };
-
-    if (audioCache.size >= MAX_AUDIO_CACHE) {
-      const firstKey = audioCache.keys().next().value;
-      if (firstKey) audioCache.delete(firstKey);
-    }
-    audioCache.set(cacheKey, payload);
-    res.json(payload);
-  } catch (err) {
-    console.error('Audio API error:', err);
-    const { status, message } = extractErrorDetails(err);
-    if (status === 429) {
-      res.setHeader('Retry-After', '15');
-    }
-    res.status(status).json({ error: message });
+    console.warn('Studio TTS unavailable; falling back to device voice.');
+    res.json({
+      fallback: 'device',
+      reason: 'Playing with device voice right now.',
+      retryAfterSeconds: 30,
+    });
   }
 });
 

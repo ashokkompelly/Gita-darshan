@@ -34,6 +34,7 @@ import { VerseReaderView } from './components/VerseReaderView';
 import { ChaptersView } from './components/ChaptersView';
 import { BookmarksView, type SavedBookmarkItem } from './components/BookmarksView';
 import { ProfileView } from './components/ProfileView';
+import { formatTemplate, getUiCopy } from './data/i18n';
 
 type TabId = 'today' | 'chapters' | 'saved' | 'profile';
 
@@ -112,6 +113,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const copy = getUiCopy(language);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -132,6 +134,10 @@ export default function App() {
       root.classList.remove('dark');
     }
   }, [darkMode]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   // Persist guest state to localStorage when not signed in
   useEffect(() => {
@@ -191,7 +197,7 @@ export default function App() {
         );
       } catch (err) {
         console.error('Failed to load profile from Firestore:', err);
-        setAuthError('Could not load synced profile data right now.');
+        setAuthError(copy.toasts.profileLoadFailed);
       } finally {
         setAuthReady(true);
       }
@@ -213,10 +219,10 @@ export default function App() {
     setAuthLoading(true);
     try {
       await signInWithGoogle();
-      showToast('Signed in successfully');
+      showToast(copy.toasts.signedIn);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled or failed.';
-      setAuthError(msg.includes('popup-closed') ? 'Sign-in popup was closed.' : 'Unable to sign in right now.');
+      const msg = err instanceof Error ? err.message : '';
+      setAuthError(msg.includes('popup-closed') ? copy.toasts.signInClosed : copy.toasts.signInFailed);
     } finally {
       setAuthLoading(false);
     }
@@ -235,9 +241,9 @@ export default function App() {
       setLastReadDate(guest.lastReadDate);
       setEnteredAsGuest(false);
       setActiveTab('today');
-      showToast('Signed out');
+      showToast(copy.toasts.signedOut);
     } catch {
-      setAuthError('Unable to sign out right now.');
+      setAuthError(copy.toasts.signOutFailed);
     } finally {
       setAuthLoading(false);
     }
@@ -280,7 +286,7 @@ export default function App() {
     if (isRead) {
       nextSet.delete(currentVerseId);
       setReadIds(nextSet);
-      showToast(`Removed ${chapter}.${verse} from read`);
+      showToast(formatTemplate(copy.toasts.removedRead, { ref: `${chapter}.${verse}` }));
       if (firebaseUser) {
         try {
           await unmarkVerseReadRemote(firebaseUser.uid, chapter, verse, nextSet.size);
@@ -302,8 +308,8 @@ export default function App() {
     setLastReadDate(localStreak.lastReadDate);
     showToast(
       localStreak.streakIncreased
-        ? `Marked read · ${localStreak.currentStreak}-day streak`
-        : `Shloka ${chapter}.${verse} marked read`,
+        ? formatTemplate(copy.toasts.markedReadStreak, { n: localStreak.currentStreak })
+        : formatTemplate(copy.toasts.markedRead, { ref: `${chapter}.${verse}` }),
     );
 
     if (firebaseUser && userProfile) {
@@ -328,7 +334,7 @@ export default function App() {
   const handleToggleBookmark = async () => {
     if (isBookmarked) {
       setBookmarks((prev) => prev.filter((b) => b.verseId !== currentVerseId));
-      showToast(`Removed ${chapter}.${verse} from saved`);
+      showToast(formatTemplate(copy.toasts.removedSaved, { ref: `${chapter}.${verse}` }));
       if (firebaseUser) {
         try {
           await deleteBookmarkRemote(firebaseUser.uid, chapter, verse);
@@ -341,7 +347,7 @@ export default function App() {
 
     const nextItem: SavedBookmarkItem = { verseId: currentVerseId, chapter, verse, note: '' };
     setBookmarks((prev) => [...prev, nextItem]);
-    showToast(`Saved shloka ${chapter}.${verse}`);
+    showToast(formatTemplate(copy.toasts.savedVerse, { ref: `${chapter}.${verse}` }));
     if (firebaseUser) {
       try {
         await upsertBookmarkRemote(firebaseUser.uid, chapter, verse, '', false);
@@ -357,7 +363,7 @@ export default function App() {
     setBookmarks((prev) =>
       prev.map((item) => (item.verseId === id ? { ...item, note: cleanNote } : item)),
     );
-    showToast('Reflection note saved');
+    showToast(copy.toasts.noteSaved);
     if (firebaseUser) {
       try {
         await upsertBookmarkRemote(firebaseUser.uid, targetCh, targetV, cleanNote, true);
@@ -370,7 +376,7 @@ export default function App() {
   const handleRemoveBookmarkByCoords = async (targetCh: number, targetV: number) => {
     const id = getVerseId(targetCh, targetV);
     setBookmarks((prev) => prev.filter((item) => item.verseId !== id));
-    showToast(`Removed ${targetCh}.${targetV} from saved`);
+    showToast(formatTemplate(copy.toasts.removedSaved, { ref: `${targetCh}.${targetV}` }));
     if (firebaseUser) {
       try {
         await deleteBookmarkRemote(firebaseUser.uid, targetCh, targetV);
@@ -381,27 +387,29 @@ export default function App() {
   };
 
   const navItems: ReadonlyArray<{ id: TabId; label: string; icon: typeof Sun }> = [
-    { id: 'today', label: 'Today', icon: Sun },
-    { id: 'chapters', label: 'Chapters', icon: BookOpen },
-    { id: 'saved', label: 'Saved', icon: Bookmark },
-    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'today', label: copy.nav.today, icon: Sun },
+    { id: 'chapters', label: copy.nav.chapters, icon: BookOpen },
+    { id: 'saved', label: copy.nav.saved, icon: Bookmark },
+    { id: 'profile', label: copy.nav.profile, icon: UserIcon },
   ];
 
   const showLaunchScreen = !firebaseUser && !enteredAsGuest;
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen flex flex-col bg-[#E6ECF5] dark:bg-[#181E2B] text-[#162238] dark:text-[#EEF1F7] overflow-x-clip">
+      <div className="relative min-h-screen flex flex-col bg-[#E6ECF5] dark:bg-[#0B0A07] text-[#162238] dark:text-[#FAF2DF] overflow-x-clip">
         <AmbientBackdrop />
 
         <AnimatePresence mode="wait">
           {showLaunchScreen ? (
             <LaunchLoginView
               key="launch-screen"
+              language={language}
               darkMode={darkMode}
               authLoading={authLoading}
               authReady={authReady}
               authError={authError}
+              onChangeLanguage={(lang) => void handleChangeLanguage(lang)}
               onSignIn={() => void handleSignIn()}
               onContinueAsGuest={() => setEnteredAsGuest(true)}
               onToggleDarkMode={() => void handleToggleDarkMode()}
@@ -422,9 +430,9 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('today')}
-                    className="font-display text-xl lg:text-2xl font-bold tracking-tight text-[#162238] dark:text-[#EEF1F7] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="font-display text-xl lg:text-2xl font-bold tracking-tight text-[#162238] dark:text-[#FAF2DF] whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Gita Darshan
+                    {copy.brandName}
                   </button>
 
                   {/* Zone 2: 4 single-line text nav links with sliding underline (Desktop only) */}
@@ -438,8 +446,8 @@ export default function App() {
                           onClick={() => setActiveTab(item.id)}
                           className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             isActive
-                              ? 'text-[#1A4B78] dark:text-[#DFB15B]'
-                              : 'text-[#4A5A75] dark:text-[#9AA8C1] hover:text-[#162238] dark:hover:text-[#EEF1F7]'
+                              ? 'text-[#1A4B78] dark:text-[#E5B85B]'
+                              : 'text-[#4A5A75] dark:text-[#B9A67E] hover:text-[#162238] dark:hover:text-[#FAF2DF]'
                           }`}
                         >
                           {item.label}
@@ -447,7 +455,7 @@ export default function App() {
                             <motion.span
                               layoutId="desktop-nav-underline"
                               transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                              className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#1A4B78] dark:bg-[#DFB15B]"
+                              className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#1A4B78] dark:bg-[#E5B85B]"
                             />
                           )}
                         </button>
@@ -465,10 +473,10 @@ export default function App() {
                         id="mobile-language-select"
                         value={language}
                         onChange={(e) => void handleChangeLanguage(e.target.value as LanguageCode)}
-                        className="neu-input min-h-[36px] rounded-xl px-2.5 text-xs font-medium text-[#162238] dark:text-[#EEF1F7] cursor-pointer"
+                        className="neu-input min-h-[36px] rounded-xl px-2.5 text-xs font-medium text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
                       >
                         {SUPPORTED_LANGUAGES.map((lang) => (
-                          <option key={lang.code} value={lang.code} className="bg-[#E6ECF5] dark:bg-[#181E2B]">
+                          <option key={lang.code} value={lang.code} className="bg-[#E6ECF5] dark:bg-[#0B0A07]">
                             {lang.nativeName}
                           </option>
                         ))}
@@ -480,12 +488,12 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('profile')}
-                          className="neu-btn inline-flex items-center gap-2 min-h-[40px] px-4 rounded-2xl text-xs font-medium text-[#162238] dark:text-[#EEF1F7] whitespace-nowrap shrink-0 cursor-pointer"
+                          className="neu-btn inline-flex items-center gap-2 min-h-[40px] px-4 rounded-2xl text-xs font-medium text-[#162238] dark:text-[#FAF2DF] whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <Flame className="w-3.5 h-3.5 text-[#B07C22] dark:text-[#DFB15B]" aria-hidden="true" />
+                          <Flame className="w-3.5 h-3.5 text-[#B07C22] dark:text-[#E5B85B]" aria-hidden="true" />
                           <span className="tabular-nums">{currentStreak}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="max-w-[110px] truncate">{firebaseUser.displayName || 'Profile'}</span>
+                          <span className="max-w-[110px] truncate">{firebaseUser.displayName || copy.nav.profile}</span>
                         </button>
                       ) : (
                         <button
@@ -494,7 +502,7 @@ export default function App() {
                           disabled={!authReady || authLoading}
                           className="neu-btn-accent min-h-[40px] px-5 rounded-2xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          Sign In
+                          {copy.nav.signIn}
                         </button>
                       )}
                     </div>
@@ -543,6 +551,7 @@ export default function App() {
                       <ChaptersView
                         activeChapter={chapter}
                         activeVerse={verse}
+                        language={language}
                         readVerseIds={readIds}
                         bookmarkedIds={bookmarkedIds}
                         onSelectVerse={handleSelectVerse}
@@ -607,8 +616,8 @@ export default function App() {
                       aria-current={isActive ? 'page' : undefined}
                       className={`relative min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                         isActive
-                          ? 'text-[#1A4B78] dark:text-[#DFB15B]'
-                          : 'text-[#4A5A75] dark:text-[#9AA8C1]'
+                          ? 'text-[#1A4B78] dark:text-[#E5B85B]'
+                          : 'text-[#4A5A75] dark:text-[#B9A67E]'
                       }`}
                     >
                       {isActive && (
@@ -639,7 +648,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.2 }}
-              className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl neu-raised text-[#162238] dark:text-[#EEF1F7] text-xs font-medium whitespace-nowrap"
+              className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl neu-raised text-[#162238] dark:text-[#FAF2DF] text-xs font-medium whitespace-nowrap"
             >
               {toastMsg}
             </motion.div>

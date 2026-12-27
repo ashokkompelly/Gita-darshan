@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Flame, Headphones, Moon, Sun } from 'lucide-react';
 import { SCENE_ASSETS } from '../data/scenes';
+import { getLocalizedScene, getUiCopy } from '../data/i18n';
+import { SUPPORTED_LANGUAGES, type LanguageCode } from '../utils/gitaLogic';
 
 interface LaunchLoginViewProps {
+  language: LanguageCode;
   darkMode: boolean;
   authLoading: boolean;
   authReady: boolean;
   authError: string | null;
+  onChangeLanguage: (lang: LanguageCode) => void;
   onSignIn: () => void;
   onContinueAsGuest: () => void;
   onToggleDarkMode: () => void;
@@ -44,10 +48,12 @@ function GoogleMark() {
 }
 
 export function LaunchLoginView({
+  language,
   darkMode,
   authLoading,
   authReady,
   authError,
+  onChangeLanguage,
   onSignIn,
   onContinueAsGuest,
   onToggleDarkMode,
@@ -63,7 +69,10 @@ export function LaunchLoginView({
     return () => window.clearInterval(timer);
   }, []);
 
-  const currentScene = SCENE_ASSETS[SHOWCASE_KEYS[sceneIndex]];
+  const copy = getUiCopy(language);
+  const currentKey = SHOWCASE_KEYS[sceneIndex];
+  const currentScene = SCENE_ASSETS[currentKey];
+  const currentSceneText = getLocalizedScene(currentKey, language);
 
   return (
     <motion.div
@@ -73,19 +82,36 @@ export function LaunchLoginView({
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="relative z-10 min-h-screen w-full flex flex-col px-4 sm:px-6 lg:px-10 py-5 sm:py-8"
     >
-      {/* Quiet top row: brand mark + theme toggle */}
-      <div className="w-full max-w-6xl mx-auto flex items-center justify-between mb-6 lg:mb-8">
-        <span className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-[#162238] dark:text-[#EEF1F7]">
-          Gita Darshan
+      {/* Quiet top row: brand mark + language selector + theme toggle */}
+      <div className="w-full max-w-6xl mx-auto flex items-center justify-between gap-3 mb-6 lg:mb-8">
+        <span className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-[#162238] dark:text-[#FAF2DF] truncate">
+          {copy.brandName}
         </span>
-        <button
-          type="button"
-          onClick={onToggleDarkMode}
-          aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="neu-btn w-11 h-11 rounded-2xl flex items-center justify-center text-[#1A4B78] dark:text-[#DFB15B] cursor-pointer"
-        >
-          {darkMode ? <Sun className="w-5 h-5" aria-hidden="true" /> : <Moon className="w-5 h-5" aria-hidden="true" />}
-        </button>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <label htmlFor="launch-language-select" className="sr-only">
+            {copy.profile.preferredLang}
+          </label>
+          <select
+            id="launch-language-select"
+            value={language}
+            onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
+            className="neu-input min-h-[44px] rounded-2xl px-3.5 text-xs sm:text-sm font-medium text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
+          >
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <option key={lang.code} value={lang.code} className="bg-[#E6ECF5] dark:bg-[#0B0A07]">
+                {lang.nativeName}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            aria-label={darkMode ? copy.theme.toLight : copy.theme.toDark}
+            className="neu-btn w-11 h-11 rounded-2xl flex items-center justify-center text-[#1A4B78] dark:text-[#E5B85B] cursor-pointer shrink-0"
+          >
+            {darkMode ? <Sun className="w-5 h-5" aria-hidden="true" /> : <Moon className="w-5 h-5" aria-hidden="true" />}
+          </button>
+        </div>
       </div>
 
       {/* Main Centered Two-Column Sculpted Launch Stage */}
@@ -94,13 +120,13 @@ export function LaunchLoginView({
           {/* Left: Sculpted Krishna & Arjuna Artwork Showcase */}
           <div className="lg:col-span-6 flex flex-col">
             <div className="neu-raised-lg rounded-[30px] p-3.5 sm:p-4 flex-1 flex flex-col">
-              <div className="neu-inset rounded-[22px] overflow-hidden relative aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[420px] bg-[#101828]">
+              <div className="neu-inset rounded-[22px] overflow-hidden relative aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[420px] bg-[#0B0A07]">
                 <AnimatePresence mode="wait">
                   {!imgFailed ? (
                     <motion.img
                       key={currentScene.key}
                       src={currentScene.src}
-                      alt={currentScene.title}
+                      alt={currentSceneText.title}
                       referrerPolicy="no-referrer"
                       onError={() => setImgFailed(true)}
                       initial={{ opacity: 0.25, scale: currentScene.key === 'vishwaroopa_cosmic' ? 1.18 : 1.06 }}
@@ -110,8 +136,8 @@ export function LaunchLoginView({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center p-8 text-center text-[#EEF1F7]">
-                      <p className="font-display text-2xl">{currentScene.title}</p>
+                    <div className="w-full h-full flex items-center justify-center p-8 text-center text-[#FAF2DF]">
+                      <p className="font-display text-2xl">{currentSceneText.title}</p>
                     </div>
                   )}
                 </AnimatePresence>
@@ -123,10 +149,10 @@ export function LaunchLoginView({
                 <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-4">
                   <div>
                     <p className="font-display text-xl sm:text-2xl font-semibold text-white leading-tight">
-                      {currentScene.title}
+                      {currentSceneText.title}
                     </p>
                     <p className="mt-1 text-xs text-white/80 max-w-sm leading-relaxed">
-                      {currentScene.subtitle}
+                      {currentSceneText.subtitle}
                     </p>
                   </div>
                 </div>
@@ -134,10 +160,10 @@ export function LaunchLoginView({
 
               {/* Tactile Scene Selector Dials */}
               <div className="mt-3.5 px-1 flex items-center justify-between gap-3">
-                <p className="text-xs text-[#4A5A75] dark:text-[#9AA8C1]">
-                  Sacred scenes of Krishna &amp; Arjuna
+                <p className="text-xs text-[#4A5A75] dark:text-[#B9A67E]">
+                  {copy.launch.showcaseCaption}
                 </p>
-                <div className="flex items-center gap-2" role="group" aria-label="Choose scene preview">
+                <div className="flex items-center gap-2" role="group" aria-label={copy.launch.showcaseCaption}>
                   {SHOWCASE_KEYS.map((key, idx) => {
                     const active = idx === sceneIndex;
                     return (
@@ -148,11 +174,11 @@ export function LaunchLoginView({
                           setSceneIndex(idx);
                           setImgFailed(false);
                         }}
-                        aria-label={`Preview ${SCENE_ASSETS[key].title}`}
+                        aria-label={getLocalizedScene(key, language).title}
                         aria-pressed={active}
                         className={`h-2.5 rounded-full transition-all cursor-pointer ${
                           active
-                            ? 'w-7 bg-[#1A4B78] dark:bg-[#DFB15B]'
+                            ? 'w-7 bg-[#1A4B78] dark:bg-[#E5B85B]'
                             : 'w-2.5 neu-inset-sm hover:opacity-80'
                         }`}
                       />
@@ -167,7 +193,7 @@ export function LaunchLoginView({
           <div className="lg:col-span-6 flex items-center">
             <div className="w-full neu-raised-lg rounded-[30px] p-7 sm:p-10 flex flex-col">
               {/* Embossed Lotus/Emblem Well */}
-              <div className="w-16 h-16 rounded-2xl neu-inset flex items-center justify-center mb-6 text-[#1A4B78] dark:text-[#DFB15B]">
+              <div className="w-16 h-16 rounded-2xl neu-inset flex items-center justify-center mb-6 text-[#1A4B78] dark:text-[#E5B85B]">
                 <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                   <circle cx="18" cy="18" r="14" stroke="currentColor" strokeWidth="1.4" strokeOpacity="0.45" />
                   <path
@@ -184,48 +210,48 @@ export function LaunchLoginView({
                 </svg>
               </div>
 
-              <p className="font-sanskrit text-sm text-[#1A4B78] dark:text-[#DFB15B]">
-                श्रीमद्भगवद्गीता · Daily Sanctuary
+              <p className="text-sm font-medium text-[#1A4B78] dark:text-[#E5B85B]">
+                {copy.launch.eyebrow}
               </p>
-              <h1 className="mt-2 font-display text-4xl sm:text-[44px] font-semibold leading-[1.08] text-[#162238] dark:text-[#EEF1F7] text-balance">
-                Begin your daily Gita journey
+              <h1 className="mt-2 font-display text-3xl sm:text-[38px] font-bold leading-[1.15] text-[#162238] dark:text-[#FAF2DF] text-balance">
+                {copy.launch.headline}
               </h1>
-              <p className="mt-3.5 text-sm sm:text-base leading-relaxed text-[#4A5A75] dark:text-[#9AA8C1] max-w-[46ch]">
-                Sign in with your Google account to save your reading progress across all 18 chapters, keep your daily streak alive, and sync bookmarks across every device.
+              <p className="mt-3.5 text-sm sm:text-base leading-relaxed text-[#4A5A75] dark:text-[#B9A67E] max-w-[46ch]">
+                {copy.launch.subtitle}
               </p>
 
               {/* Recessed Highlights Strip */}
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="neu-inset-sm rounded-2xl p-3.5 flex items-center sm:flex-col sm:items-start gap-2.5">
-                  <BookOpen className="w-4 h-4 text-[#1A4B78] dark:text-[#DFB15B] shrink-0" aria-hidden="true" />
+                  <BookOpen className="w-4 h-4 text-[#1A4B78] dark:text-[#E5B85B] shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-semibold text-[#162238] dark:text-[#EEF1F7] tabular-nums">
-                      18 Chapters
+                    <p className="text-xs font-semibold text-[#162238] dark:text-[#FAF2DF] tabular-nums">
+                      {copy.launch.highlightChaptersTitle}
                     </p>
-                    <p className="text-[11px] text-[#4A5A75] dark:text-[#9AA8C1] tabular-nums">
-                      All 700 shlokas
+                    <p className="text-[11px] text-[#4A5A75] dark:text-[#B9A67E] tabular-nums">
+                      {copy.launch.highlightChaptersSub}
                     </p>
                   </div>
                 </div>
                 <div className="neu-inset-sm rounded-2xl p-3.5 flex items-center sm:flex-col sm:items-start gap-2.5">
-                  <Headphones className="w-4 h-4 text-[#1A4B78] dark:text-[#DFB15B] shrink-0" aria-hidden="true" />
+                  <Headphones className="w-4 h-4 text-[#1A4B78] dark:text-[#E5B85B] shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-semibold text-[#162238] dark:text-[#EEF1F7]">
-                      8 Languages
+                    <p className="text-xs font-semibold text-[#162238] dark:text-[#FAF2DF]">
+                      {copy.launch.highlightLanguagesTitle}
                     </p>
-                    <p className="text-[11px] text-[#4A5A75] dark:text-[#9AA8C1]">
-                      Audio &amp; meaning
+                    <p className="text-[11px] text-[#4A5A75] dark:text-[#B9A67E]">
+                      {copy.launch.highlightLanguagesSub}
                     </p>
                   </div>
                 </div>
                 <div className="neu-inset-sm rounded-2xl p-3.5 flex items-center sm:flex-col sm:items-start gap-2.5">
-                  <Flame className="w-4 h-4 text-[#1A4B78] dark:text-[#DFB15B] shrink-0" aria-hidden="true" />
+                  <Flame className="w-4 h-4 text-[#1A4B78] dark:text-[#E5B85B] shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-semibold text-[#162238] dark:text-[#EEF1F7]">
-                      Daily Streak
+                    <p className="text-xs font-semibold text-[#162238] dark:text-[#FAF2DF]">
+                      {copy.launch.highlightStreakTitle}
                     </p>
-                    <p className="text-[11px] text-[#4A5A75] dark:text-[#9AA8C1]">
-                      Synced profile
+                    <p className="text-[11px] text-[#4A5A75] dark:text-[#B9A67E]">
+                      {copy.launch.highlightStreakSub}
                     </p>
                   </div>
                 </div>
@@ -246,10 +272,10 @@ export function LaunchLoginView({
                   type="button"
                   onClick={onSignIn}
                   disabled={!authReady || authLoading}
-                  className="neu-btn w-full min-h-[54px] px-6 rounded-2xl inline-flex items-center justify-center gap-3 text-sm sm:text-[15px] font-semibold text-[#162238] dark:text-[#EEF1F7] disabled:opacity-60 cursor-pointer"
+                  className="neu-btn w-full min-h-[54px] px-6 rounded-2xl inline-flex items-center justify-center gap-3 text-sm sm:text-[15px] font-semibold text-[#162238] dark:text-[#FAF2DF] disabled:opacity-60 cursor-pointer"
                 >
                   <GoogleMark />
-                  <span>{authLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
+                  <span>{authLoading ? copy.launch.connectingGoogle : copy.launch.continueGoogle}</span>
                 </button>
 
                 <button
@@ -257,12 +283,12 @@ export function LaunchLoginView({
                   onClick={onContinueAsGuest}
                   className="neu-btn-accent w-full min-h-[48px] px-6 rounded-2xl inline-flex items-center justify-center gap-2 text-sm font-medium cursor-pointer"
                 >
-                  <span>Explore today’s shloka first</span>
+                  <span>{copy.launch.exploreFirst}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
 
-                <p className="mt-1 text-center text-[11px] text-[#4A5A75] dark:text-[#9AA8C1]">
-                  Guest progress is saved locally on this device until you sign in.
+                <p className="mt-1 text-center text-[11px] text-[#4A5A75] dark:text-[#B9A67E]">
+                  {copy.launch.guestNote}
                 </p>
               </div>
             </div>

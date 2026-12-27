@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play, Pause, Square, Volume2, Loader2, RotateCcw } from 'lucide-react';
 import { getLanguageMeta, type LanguageCode } from '../utils/gitaLogic';
+import { formatTemplate, getUiCopy } from '../data/i18n';
 
 interface AudioPlayerPanelProps {
   chapter: number;
@@ -18,6 +19,10 @@ interface CachedAudioClip {
   buffer: ArrayBuffer;
   mimeType: string;
 }
+
+type FetchClipResult =
+  | { kind: 'audio'; clip: CachedAudioClip }
+  | { kind: 'fallback'; reason: string; retryAfterSeconds: number };
 
 const SPEEDS = [0.85, 1, 1.15] as const;
 const WAVE_BARS = [
@@ -93,9 +98,12 @@ export function AudioPlayerPanel({
   const abortRef = useRef<AbortController | null>(null);
   const sequenceRef = useRef<number>(0);
   const clipCacheRef = useRef<Map<string, CachedAudioClip>>(new Map());
+  const studioCooldownUntilRef = useRef<number>(0);
   const remainingPhasesRef = useRef<AudioPhase[]>([]);
 
   const langMeta = getLanguageMeta(language);
+  const copy = getUiCopy(language).audio;
+  const displayLang = langMeta.nativeName;
 
   useEffect(() => {
     speedRef.current = speed;
@@ -228,22 +236,41 @@ export function AudioPlayerPanel({
   const fetchAudioClip = async (
     phase: AudioPhase,
     signal: AbortSignal,
-  ): Promise<CachedAudioClip> => {
+  ): Promise<FetchClipResult> => {
     const text = cleanTextForSpeech(
       phase === 'sanskrit' ? sanskritText : meaningText,
       phase,
     );
     if (!text) {
-      throw new Error(
-        phase === 'sanskrit'
-          ? 'Sanskrit shloka text is still loading.'
-          : `${langMeta.name} meaning is still loading.`,
-      );
+      return {
+        kind: 'fallback',
+        reason:
+          phase === 'sanskrit'
+            ? copy.loadingText
+            : formatTemplate(copy.preparing, { target: displayLang }),
+        retryAfterSeconds: 0,
+      };
     }
 
-    const key = `${chapter}_${verse}_${phase}_${language}_${text.length}_${text.slice(0, 24)}`;
+    // Share Sanskrit clip cache across all selected meaning languages
+    const key =
+      phase === 'sanskrit'
+        ? `sanskrit_${chapter}_${verse}_${text.length}_${text.slice(0, 24)}`
+        : `meaning_${chapter}_${verse}_${language}_${text.length}_${text.slice(0, 24)}`;
     const existing = clipCacheRef.current.get(key);
-    if (existing) return existing;
+    if (existing) return { kind: 'audio', clip: existing };
+
+    if (Date.now() < studioCooldownUntilRef.current) {
+      const waitSec = Math.ceil((studioCooldownUntilRef.current - Date.now()) / 1000);
+      return {
+        kind: 'fallback',
+        reason:
+          waitSec >= 60
+            ? formatTemplate(copy.studioCooldownMin, { n: Math.ceil(waitSec / 60) })
+            : formatTemplate(copy.studioCooldownSec, { n: waitSec }),
+        retryAfterSeconds: waitSec,
+      };
+    }
 
     const timeoutController = new AbortController();
     const timeoutId = window.setTimeout(() => timeoutController.abort(), 16000);
@@ -267,23 +294,47 @@ export function AudioPlayerPanel({
       const data = (await response.json().catch(() => ({}))) as {
         audioBase64?: string;
         mimeType?: string;
+        fallback?: string;
+        reason?: string;
+        retryAfterSeconds?: number;
         error?: string;
       };
 
+      if (data.fallback === 'device') {
+        const retrySec = Number(data.retryAfterSeconds || 60);
+        if (retrySec > 0) {
+          studioCooldownUntilRef.current = Date.now() + retrySec * 1000;
+        }
+        return {
+          kind: 'fallback',
+          reason:
+            retrySec >= 60
+              ? formatTemplate(copy.studioCooldownMin, { n: Math.ceil(retrySec / 60) })
+              : retrySec > 0
+                ? formatTemplate(copy.studioCooldownSec, { n: retrySec })
+                : copy.deviceVoiceNotice,
+          retryAfterSeconds: retrySec,
+        };
+      }
+
       if (!response.ok || !data.audioBase64) {
-        throw new Error(data.error || 'Studio audio is temporarily busy.');
+        return {
+          kind: 'fallback',
+          reason: copy.deviceVoiceNotice,
+          retryAfterSeconds: 30,
+        };
       }
 
       const clip: CachedAudioClip = {
         buffer: base64ToArrayBuffer(data.audioBase64),
         mimeType: data.mimeType || 'audio/wav',
       };
-      if (clipCacheRef.current.size > 24) {
+      if (clipCacheRef.current.size > 36) {
         const firstKey = clipCacheRef.current.keys().next().value;
         if (firstKey) clipCacheRef.current.delete(firstKey);
       }
       clipCacheRef.current.set(key, clip);
-      return clip;
+      return { kind: 'audio', clip };
     } finally {
       window.clearTimeout(timeoutId);
       signal.removeEventListener('abort', onParentAbort);
@@ -410,7 +461,7 @@ export function AudioPlayerPanel({
       setIsLoading(false);
       setIsPlaying(false);
       setActivePhase(null);
-      setErrorMsg('Audio playback is unavailable in this browser. Please try Chrome or Safari.');
+      setErrorMsg(copy.unavailableBrowser);
       return;
     }
 
@@ -425,7 +476,7 @@ export function AudioPlayerPanel({
     if (!queue.length) {
       setIsLoading(false);
       setIsPlaying(false);
-      setErrorMsg('Verse text is still loading. Please try again in a moment.');
+      setErrorMsg(copy.textLoadingError);
       return;
     }
 
@@ -475,7 +526,7 @@ export function AudioPlayerPanel({
         setIsPlaying(false);
         setActivePhase(null);
         setUsingDeviceVoice(false);
-        setErrorMsg('Device voice could not speak this language on your browser.');
+        setErrorMsg(copy.deviceVoiceError);
       };
       window.speechSynthesis.speak(utter);
     };
@@ -497,20 +548,21 @@ export function AudioPlayerPanel({
       setIsLoading(true);
       setProgress(0);
 
-      let clip: CachedAudioClip;
+      let clipResult: FetchClipResult;
       try {
-        clip = await fetchAudioClip(phase, controller.signal);
-      } catch (err) {
+        clipResult = await fetchAudioClip(phase, controller.signal);
+      } catch {
         if (sequenceRef.current !== seqId || controller.signal.aborted) return;
-        // Seamless automatic fallback to device voice so playback still works right away
-        const reason = err instanceof Error && err.message.includes('limit')
-          ? 'Studio voice busy — playing with device voice'
-          : 'Playing with device voice';
-        speakPhasesWithDeviceVoice(phases.slice(i), seqId, reason);
+        speakPhasesWithDeviceVoice(phases.slice(i), seqId, copy.deviceVoiceNotice);
         return;
       }
 
       if (sequenceRef.current !== seqId) return;
+      if (clipResult.kind === 'fallback') {
+        speakPhasesWithDeviceVoice(phases.slice(i), seqId, clipResult.reason);
+        return;
+      }
+      const clip = clipResult.clip;
       setIsLoading(false);
 
       // Play using unlocked Web Audio API (preferred) with Blob HTMLAudio fallback
@@ -528,7 +580,7 @@ export function AudioPlayerPanel({
             completed = await playBlobFallback(clip, seqId, phase);
           } catch {
             if (sequenceRef.current !== seqId) return;
-            speakPhasesWithDeviceVoice(phases.slice(i), seqId, 'Playing with device voice');
+            speakPhasesWithDeviceVoice(phases.slice(i), seqId, copy.deviceVoiceNotice);
             return;
           }
         }
@@ -537,7 +589,7 @@ export function AudioPlayerPanel({
           completed = await playBlobFallback(clip, seqId, phase);
         } catch {
           if (sequenceRef.current !== seqId) return;
-          speakPhasesWithDeviceVoice(phases.slice(i), seqId, 'Playing with device voice');
+          speakPhasesWithDeviceVoice(phases.slice(i), seqId, copy.deviceVoiceNotice);
           return;
         }
       }
@@ -624,7 +676,7 @@ export function AudioPlayerPanel({
     const ctx = unlockAudioContext();
     const phases = getAvailablePhases();
     if (!phases.length) {
-      setErrorMsg('Shloka text is still loading. Please wait a moment and tap Play again.');
+      setErrorMsg(copy.textLoadingError);
       return;
     }
 
@@ -641,12 +693,12 @@ export function AudioPlayerPanel({
   const handleDeviceVoiceFallback = () => {
     const phases = getAvailablePhases();
     if (!phases.length) {
-      setErrorMsg('Shloka text is still loading.');
+      setErrorMsg(copy.textLoadingError);
       return;
     }
     stopAll();
     const seqId = sequenceRef.current;
-    speakPhasesWithDeviceVoice(phases, seqId, 'Playing with device voice');
+    speakPhasesWithDeviceVoice(phases, seqId, copy.deviceVoiceNotice);
   };
 
   const handleSpeedCycle = () => {
@@ -662,26 +714,26 @@ export function AudioPlayerPanel({
 
   return (
     <section
-      aria-label="Audio recitation"
+      aria-label={formatTemplate(copy.listen, { lang: displayLang })}
       className="neu-raised rounded-[26px] p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2 text-sm font-medium text-[#162238] dark:text-[#EEF1F7]">
-          <Volume2 className="w-4 h-4 text-[#1A4B78] dark:text-[#DFB15B]" aria-hidden="true" />
-          <span>Listen · {langMeta.name}</span>
+        <div className="flex items-center gap-2 text-sm font-medium text-[#162238] dark:text-[#FAF2DF]">
+          <Volume2 className="w-4 h-4 text-[#1A4B78] dark:text-[#E5B85B]" aria-hidden="true" />
+          <span>{formatTemplate(copy.listen, { lang: displayLang })}</span>
         </div>
 
         {/* Recessed Neumorphic Segmented Control */}
         <div
           role="group"
-          aria-label="Recitation mode"
+          aria-label={formatTemplate(copy.listen, { lang: displayLang })}
           className="neu-inset-sm relative grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center p-1.5 rounded-2xl gap-1"
         >
           {(
             [
-              { id: 'both', label: 'Both' },
-              { id: 'sanskrit', label: 'Sanskrit' },
-              { id: 'meaning', label: 'Meaning' },
+              { id: 'both', label: copy.both },
+              { id: 'sanskrit', label: copy.sanskrit },
+              { id: 'meaning', label: copy.meaning },
             ] as const
           ).map((opt) => {
             const active = mode === opt.id;
@@ -697,8 +749,8 @@ export function AudioPlayerPanel({
                 aria-pressed={active}
                 className={`relative z-10 min-h-[34px] px-3 py-1 text-xs font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'text-[#1A4B78] dark:text-[#141923]'
-                    : 'text-[#4A5A75] dark:text-[#9AA8C1] hover:text-[#162238] dark:hover:text-[#EEF1F7]'
+                    ? 'text-[#1A4B78] dark:text-[#0E0B06]'
+                    : 'text-[#4A5A75] dark:text-[#B9A67E] hover:text-[#162238] dark:hover:text-[#FAF2DF]'
                 }`}
               >
                 {active && (
@@ -732,7 +784,7 @@ export function AudioPlayerPanel({
               fill="none"
               stroke="currentColor"
               strokeWidth="2.5"
-              className="text-[#1A4B78]/12 dark:text-white/10"
+              className="text-[#1A4B78]/12 dark:text-[#E5B85B]/14"
             />
             <circle
               cx="30"
@@ -744,7 +796,7 @@ export function AudioPlayerPanel({
               strokeLinecap="round"
               strokeDasharray={ringCircumference}
               strokeDashoffset={ringOffset}
-              className="text-[#1A4B78] dark:text-[#DFB15B] transition-all duration-150"
+              className="text-[#1A4B78] dark:text-[#E5B85B] transition-all duration-150"
             />
           </svg>
 
@@ -752,10 +804,10 @@ export function AudioPlayerPanel({
             type="button"
             onClick={() => void handlePlay()}
             disabled={isLoading || textNotReady}
-            aria-label={isPlaying ? 'Pause audio recitation' : isPaused ? 'Resume audio recitation' : 'Play audio recitation'}
+            aria-label={isPlaying ? copy.pauseAria : isPaused ? copy.resumeAria : copy.playAria}
             aria-pressed={isPlaying}
             className={`relative z-10 w-11 h-11 rounded-full flex items-center justify-center disabled:opacity-55 cursor-pointer ${
-              isPlaying ? 'neu-inset text-[#1A4B78] dark:text-[#DFB15B]' : 'neu-btn-accent'
+              isPlaying ? 'neu-inset text-[#1A4B78] dark:text-[#E5B85B]' : 'neu-btn-accent'
             }`}
           >
             {isLoading ? (
@@ -770,23 +822,29 @@ export function AudioPlayerPanel({
 
         {/* Recessed Acoustic Waveform Chamber */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2 text-xs text-[#4A5A75] dark:text-[#9AA8C1] mb-2">
+          <div className="flex items-center justify-between gap-2 text-xs text-[#4A5A75] dark:text-[#B9A67E] mb-2">
             <span className="truncate">
               {textNotReady
-                ? 'Loading shloka text...'
+                ? copy.loadingText
                 : isLoading
-                  ? `Preparing ${activePhase === 'sanskrit' ? 'Sanskrit' : langMeta.name}...`
+                  ? formatTemplate(copy.preparing, {
+                      target: activePhase === 'sanskrit' ? copy.sanskritLabel : displayLang,
+                    })
                   : isPlaying
-                    ? `${usingDeviceVoice ? 'Device voice · ' : ''}${
-                        activePhase === 'sanskrit' ? 'Chanting Sanskrit' : `Reading ${langMeta.name}`
+                    ? `${usingDeviceVoice ? copy.deviceVoicePrefix : ''}${
+                        activePhase === 'sanskrit'
+                          ? copy.chantingSanskrit
+                          : formatTemplate(copy.readingLang, { lang: displayLang })
                       }`
                     : isPaused
-                      ? `Paused · ${activePhase === 'sanskrit' ? 'Sanskrit' : langMeta.name}`
+                      ? formatTemplate(copy.paused, {
+                          target: activePhase === 'sanskrit' ? copy.sanskritLabel : displayLang,
+                        })
                       : mode === 'both'
-                        ? 'Chant + meaning ready'
+                        ? copy.bothReady
                         : mode === 'sanskrit'
-                          ? 'Sanskrit chant ready'
-                          : `${langMeta.name} audio ready`}
+                          ? copy.sanskritReady
+                          : formatTemplate(copy.meaningReady, { lang: displayLang })}
             </span>
             <span className="tabular-nums font-medium shrink-0">{progress}%</span>
           </div>
@@ -802,8 +860,8 @@ export function AudioPlayerPanel({
                 }}
                 className={`w-[3px] rounded-full transition-opacity duration-200 ${
                   isPlaying
-                    ? 'waveform-bar bg-[#1A4B78] dark:bg-[#DFB15B]'
-                    : 'opacity-40 bg-[#1A4B78]/65 dark:bg-[#DFB15B]/60'
+                    ? 'waveform-bar bg-[#1A4B78] dark:bg-[#E5B85B]'
+                    : 'opacity-40 bg-[#1A4B78]/65 dark:bg-[#E5B85B]/60'
                 }`}
               />
             ))}
@@ -814,7 +872,7 @@ export function AudioPlayerPanel({
           type="button"
           onClick={handleSpeedCycle}
           aria-label={`Change playback speed, currently ${speed}x`}
-          className="neu-btn min-h-[44px] px-3 rounded-2xl text-xs font-semibold tabular-nums text-[#162238] dark:text-[#EEF1F7] shrink-0 cursor-pointer"
+          className="neu-btn min-h-[44px] px-3 rounded-2xl text-xs font-semibold tabular-nums text-[#162238] dark:text-[#FAF2DF] shrink-0 cursor-pointer"
         >
           {speed}×
         </button>
@@ -823,8 +881,8 @@ export function AudioPlayerPanel({
           <button
             type="button"
             onClick={stopAll}
-            aria-label="Stop audio playback"
-            className="neu-btn min-h-[44px] min-w-[44px] rounded-2xl text-[#4A5A75] dark:text-[#9AA8C1] hover:text-[#162238] dark:hover:text-[#EEF1F7] flex items-center justify-center shrink-0 cursor-pointer"
+            aria-label={copy.stopAria}
+            className="neu-btn min-h-[44px] min-w-[44px] rounded-2xl text-[#4A5A75] dark:text-[#B9A67E] hover:text-[#162238] dark:hover:text-[#FAF2DF] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <Square className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -832,7 +890,7 @@ export function AudioPlayerPanel({
       </div>
 
       {statusNotice && !errorMsg && (
-        <div className="mt-3.5 neu-inset-sm rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5A75] dark:text-[#9AA8C1]">
+        <div className="mt-3.5 neu-inset-sm rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5A75] dark:text-[#B9A67E]">
           <span>{statusNotice}</span>
           <button
             type="button"
@@ -840,10 +898,10 @@ export function AudioPlayerPanel({
               stopAll();
               void handlePlay();
             }}
-            className="inline-flex items-center gap-1 text-[#1A4B78] dark:text-[#DFB15B] font-medium hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 text-[#1A4B78] dark:text-[#E5B85B] font-medium hover:underline cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
-            Retry studio audio
+            {copy.retryStudio}
           </button>
         </div>
       )}
@@ -858,17 +916,17 @@ export function AudioPlayerPanel({
             <button
               type="button"
               onClick={() => void handlePlay()}
-              className="neu-btn inline-flex items-center gap-1 min-h-[36px] px-3 rounded-xl text-[#162238] dark:text-[#EEF1F7] cursor-pointer"
+              className="neu-btn inline-flex items-center gap-1 min-h-[36px] px-3 rounded-xl text-[#162238] dark:text-[#FAF2DF] cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              Retry
+              {copy.retry}
             </button>
             <button
               type="button"
               onClick={handleDeviceVoiceFallback}
               className="neu-btn-accent min-h-[36px] px-3 rounded-xl font-medium cursor-pointer"
             >
-              Use device voice
+              {copy.useDeviceVoice}
             </button>
           </div>
         </div>
