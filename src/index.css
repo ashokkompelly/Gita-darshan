@@ -1,0 +1,233 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-body: "Lora", Georgia, serif;
+  --font-sanskrit: "Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif;
+  --color-neu-light: #E6ECF5;
+  --color-neu-dark: #181E2B;
+  --color-sapphire: #1A4B78;
+  --color-gold-celestial: #DFB15B;
+}
+
+:root {
+  --neu-bg: #E6ECF5;
+  --neu-surface: #E6ECF5;
+  --neu-shadow-dark: #C2CDDD;
+  --neu-shadow-light: #FFFFFF;
+  --neu-shadow-dark-sm: #C9D3E2;
+  --neu-ink: #162238;
+  --neu-muted: #4A5A75;
+  --neu-accent: #1A4B78;
+  --neu-gold: #B07C22;
+}
+
+.dark {
+  --neu-bg: #181E2B;
+  --neu-surface: #181E2B;
+  --neu-shadow-dark: #0D111A;
+  --neu-shadow-light: #232C3F;
+  --neu-shadow-dark-sm: #10141F;
+  --neu-ink: #EEF1F7;
+  --neu-muted: #9AA8C1;
+  --neu-accent: #DFB15B;
+  --neu-gold: #DFB15B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+    background-color: var(--neu-bg);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-sanskrit {
+    font-family: var(--font-sanskrit);
+  }
+
+  button, a, select, input, textarea {
+    outline-color: var(--neu-accent);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Sculpted Neumorphic Surface Utilities */
+.neu-raised {
+  background: var(--neu-surface);
+  box-shadow:
+    9px 9px 20px var(--neu-shadow-dark),
+    -9px -9px 20px var(--neu-shadow-light);
+}
+
+.neu-raised-sm {
+  background: var(--neu-surface);
+  box-shadow:
+    5px 5px 12px var(--neu-shadow-dark),
+    -5px -5px 12px var(--neu-shadow-light);
+}
+
+.neu-raised-lg {
+  background: var(--neu-surface);
+  box-shadow:
+    14px 14px 30px var(--neu-shadow-dark),
+    -14px -14px 30px var(--neu-shadow-light);
+}
+
+.neu-inset {
+  background: var(--neu-surface);
+  box-shadow:
+    inset 5px 5px 11px var(--neu-shadow-dark),
+    inset -5px -5px 11px var(--neu-shadow-light);
+}
+
+.neu-inset-sm {
+  background: var(--neu-surface);
+  box-shadow:
+    inset 3px 3px 7px var(--neu-shadow-dark),
+    inset -3px -3px 7px var(--neu-shadow-light);
+}
+
+.neu-bar {
+  background: var(--neu-surface);
+  box-shadow: 0 6px 18px -6px var(--neu-shadow-dark);
+}
+
+.neu-dock {
+  background: var(--neu-surface);
+  box-shadow:
+    10px 10px 24px var(--neu-shadow-dark),
+    -8px -8px 20px var(--neu-shadow-light);
+}
+
+.neu-seg-active {
+  background: var(--neu-surface);
+  box-shadow:
+    4px 4px 10px var(--neu-shadow-dark),
+    -4px -4px 10px var(--neu-shadow-light);
+}
+
+.dark .neu-seg-active {
+  background: linear-gradient(145deg, #E7BF6E, #C39234);
+  box-shadow:
+    3px 3px 8px var(--neu-shadow-dark),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+/* Tactile Interactive Neumorphic Buttons (raise -> hover -> press inset) */
+.neu-btn {
+  background: var(--neu-surface);
+  box-shadow:
+    5px 5px 11px var(--neu-shadow-dark),
+    -5px -5px 11px var(--neu-shadow-light);
+  transition:
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms ease;
+}
+
+.neu-btn:hover:not(:disabled) {
+  box-shadow:
+    7px 7px 15px var(--neu-shadow-dark),
+    -7px -7px 15px var(--neu-shadow-light);
+  transform: translateY(-1px);
+}
+
+.neu-btn:active:not(:disabled) {
+  box-shadow:
+    inset 4px 4px 9px var(--neu-shadow-dark),
+    inset -4px -4px 9px var(--neu-shadow-light);
+  transform: translateY(0.5px);
+}
+
+.neu-btn-accent {
+  background: linear-gradient(145deg, #1E578A, #153E64);
+  color: #FFFFFF;
+  box-shadow:
+    6px 6px 14px var(--neu-shadow-dark),
+    -4px -4px 12px var(--neu-shadow-light),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 160ms ease;
+}
+
+.dark .neu-btn-accent {
+  background: linear-gradient(145deg, #E7BF6E, #C39234);
+  color: #141923;
+  box-shadow:
+    6px 6px 16px var(--neu-shadow-dark),
+    -4px -4px 12px var(--neu-shadow-light),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.neu-btn-accent:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.neu-btn-accent:active:not(:disabled) {
+  filter: brightness(0.96);
+  transform: translateY(0.5px);
+  box-shadow:
+    inset 3px 3px 8px rgba(0, 0, 0, 0.28),
+    3px 3px 8px var(--neu-shadow-dark);
+}
+
+.neu-input {
+  background: var(--neu-surface);
+  box-shadow:
+    inset 4px 4px 9px var(--neu-shadow-dark),
+    inset -4px -4px 9px var(--neu-shadow-light);
+  transition: box-shadow 180ms ease;
+}
+
+.neu-input:focus {
+  outline: none;
+  box-shadow:
+    inset 5px 5px 11px var(--neu-shadow-dark),
+    inset -5px -5px 11px var(--neu-shadow-light),
+    0 0 0 2px color-mix(in srgb, var(--neu-accent) 45%, transparent);
+}
+
+/* Harmonic Audio Waveform Bars (compositor-only scaleY) */
+@keyframes wavePulse {
+  0%, 100% { transform: scaleY(0.28); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.waveform-bar {
+  transform-origin: center;
+  animation: wavePulse 1.05s ease-in-out infinite;
+}
+
+@keyframes orbitSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-orbit-slow {
+  animation: orbitSlow 90s linear infinite;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
